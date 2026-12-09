@@ -328,7 +328,7 @@ function rSim(){clearInterval(tick);const el=$('#sim');
 
 /* ---------- mapa do edital (Anexo III, cargo 406) ---------- */
 const ED=[
-['sus','1','Lei nº 8.080/1990 e alterações',3,/8\.?080/i],
+['sus','1','Lei nº 8.080/1990 e alterações',3,/^(?!.*7\.?508).*8\.?080/i],
 ['sus','1','Lei nº 8.142/1990 e alterações',3,/8\.?142/i],
 ['sus','2','Decreto nº 7.508/2011',3,/7\.?508/i],
 ['sus','2','Decreto nº 1.232/1994 (repasse FNS aos Fundos de Saúde)',2,/1\.?232/i],
@@ -347,7 +347,7 @@ const ED=[
 ['pp','4','Determinantes da demanda dos serviços de saúde',2,/demanda|determinantes/i],
 ['pp','5','Modelos assistenciais em saúde',3,/modelos? assistencia|modelos? de aten/i],
 ['pp','6','Análise das políticas públicas de saúde (ciclo de políticas)',2,/an[áa]lise de pol|ciclo|agenda|implementa|formula/i],
-['pp','7','Legislação: art. 196 da CF e Leis nº 8.080 e 8.142',3,/8\.?080|8\.?142|\b196\b/i,['sus','pp']],
+['pp','7','Legislação: art. 196 da CF e Leis nº 8.080 e 8.142',3,/^(?!.*7\.?508).*(8\.?080|8\.?142|\b196\b)/i,['sus','pp']],
 ['lp','1','Compreensão e interpretação de texto',3,/compreens|interpreta/i],
 ['lp','2','Tipologia e gêneros textuais',2,/tipologia|g[êe]neros? text/i],
 ['lp','3','Figuras de linguagem',1,/figuras? de linguagem/i],
