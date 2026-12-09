@@ -165,7 +165,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
   <label class="f">Caderno<select id="fk"></select></label>
   <label class="f">Assunto<select id="fa"></select></label>
   <label class="f">Nível<select id="fn"><option value="">Todos</option><option value="1">Fácil</option><option value="2">Médio</option><option value="3">Difícil</option></select></label>
-  <label class="f">Ordem<select id="fo"><option value="mix">Misturada</option><option value="alt">Revezando cadernos</option><option value="cad">Do caderno</option></select></label>
+  <label class="f">Ordem<select id="fo"><option value="alt">Revezando os conteúdos</option><option value="mix">Misturada</option><option value="cad">Do caderno</option></select></label>
   <label class="f">Situação<select id="fs"><option value="">Todas</option><option value="nr">Não respondidas</option><option value="er">Erradas</option><option value="ac">Acertadas</option><option value="je">Que já errei alguma vez</option><option value="fl">Marcadas para revisão</option></select></label>
  </div>
  <div class="bar2"><span class="muted" id="cnt"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="reshuf">Embaralhar de novo</button><button class="btn" id="reset">Redefinir esta lista</button></span></div>
@@ -207,7 +207,7 @@ const lab=q=>q.L||L5;
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 function blank(){return{ans:{},hist:{},flag:{},F:{d:'',k:'',a:'',n:'',s:''},pos:0,sims:[],sim:null,simView:null,extra:[],back:null}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.hist)return Object.assign(blank(),s)}catch(e){}return blank()}
-let S=load();if(!S.seed){S.seed=(Math.random()*1e9)|0}
+let S=load();if(!S.seed){S.seed=(Math.random()*1e9)|0}if(S.F&&S.F.o==='mix'&&!S.oFix){S.F.o='alt'}S.oFix=1;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let BASE=[],Q=[],QI={},R=[],RS={},sel=null,keep=null;
 function rng(id){let h=1779033703;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
@@ -245,11 +245,11 @@ function fillSel(){const F=S.F;const et=F.t&&EDK[F.t];$('#ftop').innerHTML=et?`<
  $('#fk').innerHTML='<option value="">Todos</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${base.filter(q=>q.k===k).length})</option>`).join('');
  const b2=base.filter(q=>!F.k||q.k===F.k),as=[...new Set(b2.map(q=>q.a))];if(F.a&&!as.includes(F.a))F.a='';
  $('#fa').innerHTML='<option value="">Todos</option>'+as.map(a=>`<option value="${esc(a)}">${esc(a)} (${b2.filter(q=>q.a===a).length})</option>`).join('');
- $('#fo').value=F.o||'mix';$('#fd').value=F.d;$('#fk').value=F.k;$('#fa').value=F.a;$('#fn').value=F.n;$('#fs').value=F.s}
+ $('#fo').value=F.o||'alt';$('#fd').value=F.d;$('#fk').value=F.k;$('#fa').value=F.a;$('#fn').value=F.n;$('#fs').value=F.s}
 const st=q=>S.ans[q.id]==null?'':S.ans[q.id]===q.c?'ac':'er';
 function list(){return ordenar(filtrar())}
 function hsh(x){let h=2166136261;for(const c of String(x))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
-function ordenar(L){const o=S.F.o||'mix',sd=S.seed||1;if(o==='cad')return L;const mix=a=>a.slice().sort((x,y)=>hsh(x.id+sd)-hsh(y.id+sd));if(o==='mix')return mix(L);
+function ordenar(L){const o=S.F.o||'alt',sd=S.seed||1;if(o==='cad')return L;const mix=a=>a.slice().sort((x,y)=>hsh(x.id+sd)-hsh(y.id+sd));if(o==='mix')return mix(L);
  const g={};for(const q of mix(L)){const k=q.k;(g[k]=g[k]||[]).push(q)}const gs=Object.values(g).sort((a,b)=>hsh(a[0].k+sd)-hsh(b[0].k+sd)),out=[];let i=0;while(out.length<L.length){for(const x of gs)if(x[i])out.push(x[i]);i++}return out}
 function filtrar(){const F=S.F,et=F.t&&EDK[F.t];return Q.filter(q=>(!et||casa(q,et))&&(!F.d||q.d===F.d)&&(!F.k||q.k===F.k)&&(!F.a||q.a===F.a)&&(!F.n||q.n==F.n)&&(!F.s||q.id===keep||(F.s==='nr'?S.ans[q.id]==null:F.s==='fl'?S.flag[q.id]:F.s==='je'?jaErrou(q.id):st(q)===F.s)))}
 function rQ(){
@@ -425,7 +425,7 @@ function edResumo(){const C=ED.map(cobertura),top=C.filter(x=>x.st!=='ok'&&x.st!
  return`<div class="weak"><h2>Tópicos do edital para treinar</h2>${top.length?`<div class="ed-g">${top.map(tile).join('')}</div>`:'<p class="muted">Nenhum tópico com questões pendente agora.</p>'}<p class="muted">${sem} tópico(s) do edital ainda sem questões no banco. <a href="#edital">Ver o mapa completo</a></p></div>`}
 function treinarTopico(id){const e=EDK[id],x=cobertura(e);if(!x.n)return;
  const temNovas=x.qs.some(q=>S.ans[q.id]==null);
- S.F={d:e.ds.length>1?'':e.d,k:'',a:'',n:'',s:temNovas?'nr':'je',t:id,o:S.F.o||'mix'};S.pos=0;sel=null;keep=null;save();location.hash='#questoes'}
+ S.F={d:e.ds.length>1?'':e.d,k:'',a:'',n:'',s:temNovas?'nr':'je',t:id,o:S.F.o||'alt'};S.pos=0;sel=null;keep=null;save();location.hash='#questoes'}
 
 /* ---------- resumos ---------- */
 function errosSec(sid){return Q.filter(q=>q.r===sid&&jaErrou(q.id)).length}
@@ -467,7 +467,7 @@ function view(){const parts=(location.hash||'#painel').slice(1).split('/'),v=V.i
  if(v==='painel')painel();if(v==='questoes'){fillSel();rQ()}if(v==='simulado')rSim();if(v==='edital')rEdital();if(v==='resumos')rRes(parts[1]&&decodeURIComponent(parts[1]),parts[2]&&decodeURIComponent(parts[2]));if(v==='backup')exp()}
 const dias=Math.ceil((new Date(2027,0,17)-new Date())/864e5);$('#dias').textContent=dias>0?dias:'0';
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
- if(t.classList.contains('row')&&t.dataset.d){S.F={d:t.dataset.d,k:'',a:'',n:'',s:'',t:'',o:S.F.o||'mix'};S.pos=0;sel=null;save();location.hash='#questoes';return}
+ if(t.classList.contains('row')&&t.dataset.d){S.F={d:t.dataset.d,k:'',a:'',n:'',s:'',t:'',o:S.F.o||'alt'};S.pos=0;sel=null;save();location.hash='#questoes';return}
  if(t.dataset.res){const x=RS[t.dataset.res];S.back=(location.hash||'#questoes').split('/')[0];save();location.hash=`#resumos/${encodeURIComponent(x.rid)}/${encodeURIComponent(t.dataset.res)}`;return}
  if(t.dataset.ed){if(t.dataset.vazio)return;return treinarTopico(t.dataset.ed)}
  if(t.id==='limpatop'){delete S.F.t;S.pos=0;keep=null;save();fillSel();return rQ()}
@@ -489,7 +489,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  const L=list();
  if(t.id==='resp')return responder();if(t.id==='prev')return go(S.pos-1);if(t.id==='next')return go(S.pos+1);
  if(t.id==='flag'){const q=L[S.pos];if(q){keep=q.id;S.flag[q.id]?delete S.flag[q.id]:S.flag[q.id]=1;save();rQ()}return}
- if(t.id==='reshuf'){S.seed=(Math.random()*1e9)|0;if(!S.F.o||S.F.o==='cad')S.F.o='mix';S.pos=0;sel=null;keep=null;save();fillSel();return rQ()}
+ if(t.id==='reshuf'){S.seed=(Math.random()*1e9)|0;if(S.F.o==='cad')S.F.o='alt';S.pos=0;sel=null;keep=null;save();fillSel();return rQ()}
  if(t.id==='reset'){if(t.dataset.c){for(const q of L)delete S.ans[q.id];if(['ac','er'].includes(S.F.s))S.F.s='';S.pos=0;sel=null;keep=null;save();delete t.dataset.c;t.textContent='Redefinir esta lista';fillSel();rQ()}else{t.dataset.c=1;t.textContent=`Confirmar: ${L.length} questões voltam a ficar sem resposta`;setTimeout(()=>{delete t.dataset.c;t.textContent='Redefinir esta lista'},5000)}return}
  /* backup */
  if(t.id==='copy'){const ta=$('#exp');ta.select();(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>$('#copymsg').textContent='Copiado.').catch(()=>$('#copymsg').textContent='Selecionado: use Copiar do sistema.');return}
