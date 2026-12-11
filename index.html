@@ -435,7 +435,7 @@ function rRes(rid,sid){const el=$('#res');
   if(!R.length){el.innerHTML=`<h2>Resumos</h2><p class="empty">Os resumos entram aqui assim que forem adicionados.</p>`;return}
   el.innerHTML=back+`<h2>Resumos</h2>`+D.filter(d=>R.some(r=>r.d===d.k)).map(d=>`<h3>${esc(d.n)}</h3><div class="r-list">${R.filter(r=>r.d===d.k).map(r=>{const e=r.s.reduce((n,x)=>n+errosSec(x.id),0);return`<a href="#resumos/${esc(r.id)}">${esc(r.t)} <span class="muted">· ${r.s.length} seções${e?` · ${e} questão(ões) errada(s) ligadas`:''}</span></a>`}).join('')}</div>`).join('');return}
  const r=R.find(x=>x.id===rid);
- el.innerHTML=back+`<div class="r-doc"><a href="#resumos" class="muted">Resumos</a><h2>${esc(r.t)}</h2>${r.pdf?`<p><a class="btn" href="${esc(r.pdf)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Abrir PDF original</a></p>`:''}`+r.s.map(x=>{const e=errosSec(x.id);return`<div class="r-sec" id="s-${esc(x.id)}"><h3>${esc(x.t)}${e?` <span class="tag t-bad">errou ${e} questão(ões)</span>`:''}</h3>${x.h}</div>`}).join('')+`</div>`;
+ el.innerHTML=back+`<div class="r-doc"><a href="#resumos" class="muted">Resumos</a><h2>${esc(r.t)}</h2>${r.pdf?`<p><a class="btn" href="${esc(r.pdf)}?v=${Date.now()}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Abrir PDF original</a></p>`:''}`+r.s.map(x=>{const e=errosSec(x.id);return`<div class="r-sec" id="s-${esc(x.id)}"><h3>${esc(x.t)}${e?` <span class="tag t-bad">errou ${e} questão(ões)</span>`:''}</h3>${x.h}</div>`}).join('')+`</div>`;
  if(sid){const t=document.getElementById('s-'+sid);if(t){t.scrollIntoView({block:'start'});t.classList.add('hl');setTimeout(()=>t.classList.remove('hl'),4000)}}else window.scrollTo(0,0)}
 
 /* ---------- importação de questões ---------- */
@@ -511,7 +511,7 @@ document.addEventListener('keydown',e=>{if($('#v-questoes').hidden||/SELECT|TEXT
  const k=e.key.toUpperCase(),i=lab(q).indexOf(k);
  if(i>=0&&k.length===1&&i<q.p.length&&S.ans[q.id]==null){sel=q.p[i];rQ()}else if(e.key==='Enter'&&sel!=null){e.preventDefault();responder()}else if(e.key==='ArrowRight'&&S.pos<L.length-1)go(S.pos+1);else if(e.key==='ArrowLeft'&&S.pos>0)go(S.pos-1)});
 window.addEventListener('hashchange',view);
-const getJ=f=>fetch(f).then(r=>r.ok?r.json():[]).catch(()=>[]);
+const getJ=f=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
 Promise.all([getJ('questoes.json'),getJ('resumos.json')]).then(([q,r])=>{BASE=Array.isArray(q)?q:[];R=Array.isArray(r)?r:[];RS={};for(const x of R)for(const s of x.s||[])RS[s.id]={rid:x.id,sec:s};build();view()});
 }
 </script>
