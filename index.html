@@ -218,7 +218,7 @@ const tot=ids=>{let t=0,c=0;for(const id of ids){const h=S.hist[id];if(h){t+=h.l
 const jaErrou=id=>(S.hist[id]||[]).includes(0);
 const shuffle=(a,r=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const md=l=>esc(l).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/~~(.+?)~~/g,'<s>$1</s>').replace(/\[(CORRETAS?|ERRADAS?)\]/g,(m,w)=>`<span class="tag ${w[0]==='C'?'t-ok':'t-bad'}">${w.toLowerCase()}</span>`);
-const comentario=q=>q.rich?String(q.x).split('\n').filter(l=>l.trim()).map(l=>/^\s*>\s?/.test(l)?`<p class="lei">${md(l.replace(/^\s*>\s?/,''))}</p>`:`<p>${md(l)}</p>`).join(''):esc(q.x).split('\n').map(l=>`<p>${l.replace(/^(Por que está certa:|As outras:|Para a prova:)/,'<b>$1</b>')}</p>`).join('');
+const comentario=q=>!q.x?'<p class="muted">O comentário desta questão ainda está sendo preparado. O gabarito acima já está conferido.</p>':q.rich?String(q.x).split('\n').filter(l=>l.trim()).map(l=>/^\s*>\s?/.test(l)?`<p class="lei">${md(l.replace(/^\s*>\s?/,''))}</p>`:`<p>${md(l)}</p>`).join(''):esc(q.x).split('\n').map(l=>`<p>${l.replace(/^(Por que está certa:|As outras:|Para a prova:)/,'<b>$1</b>')}</p>`).join('');
 const btnRes=(q,ok)=>{if(ok)return'';const b=[];if(q.ra&&RS[q.ra])b.push(`<button class="btn s" data-res="${esc(q.ra)}">Ver na anotação da aula: ${esc(RS[q.ra].sec.t)}</button>`);if(q.r&&RS[q.r])b.push(`<button class="btn s" data-res="${esc(q.r)}">Ver no resumo: ${esc(RS[q.r].sec.t)}</button>`);return b.length?`<div class="res">${b.join('')}</div>`:''};
 const chips=q=>`<div class="chips"><b>${esc(DK[q.d].n)}</b><span>${esc(q.k)}</span><span>${esc(q.a)}</span><span class="lv">${NV[q.n]}</span>${q.org?`<span class="org">${esc(q.org)}</span>`:''}</div>`;
 

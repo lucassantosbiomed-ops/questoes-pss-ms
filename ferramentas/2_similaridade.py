@@ -12,7 +12,7 @@ def arts(s):
     return out
 def prep(s):
     s=nrm(re.sub(r'[*~>\[\]]',' ',s));return s+' '+' '.join(arts(s)*2)
-GRP={'dc':{'dc','apf','sus','pp'},'apf':{'apf','dc'},'sus':{'sus','pp'},'fp':{'fp'},'pp':{'pp','sus'}}
+GRP={'dc':{'dc','apf','sus','pp'},'apf':{'apf','dc'},'sus':{'sus','pp'},'fp':{'fp'},'pp':{'pp','sus'},'da':{'apf','dc'},'lp':set(),'rl':set()}
 sids=list(S);stext=[prep(S[k]['t']+' '+S[k]['t']+' '+S[k]['text']) for k in sids]
 def qtext(q): 
     corr=q['o'][q['c']]

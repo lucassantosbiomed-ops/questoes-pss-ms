@@ -15,7 +15,7 @@ def head_pos(text,title):
     return None
 out={}
 for r in R:
-    kind='anot' if r['id'].endswith('a') and r['id']!='dca' or r['id'] in('dca','susa','apfa','ppa') else 'resumo'
+    kind='anot' if r['t'].startswith('Anotações') else 'resumo'
     pages={}
     secs=[(s,[int(x) for x in re.findall(r'p(\d+)\.webp',s['h'])]) for s in r['s']]
     for s,ps in secs:
