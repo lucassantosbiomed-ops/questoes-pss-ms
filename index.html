@@ -123,6 +123,23 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 @media(max-width:720px){.hero,.bk{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 .row{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr))}.row .hx{display:none}}
 @media(prefers-reduced-motion:reduce){.rule i{transition:none}}
+
+.ls-law{max-width:78ch}.ls-law h2{margin-top:6px}
+.ls-tools{position:sticky;top:var(--lt,0px);z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ls-tools input{flex:1;min-width:200px;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.ls-toc{margin:12px 0 4px}.ls-toc summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.ls-toc a{display:block;padding:5px 0;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);font-size:15px}.ls-toc a:hover{color:var(--g2)}
+.ls-toc a.l1{font-weight:700}.ls-toc a.l2{padding-left:14px}.ls-toc a.l3{padding-left:28px;color:var(--mute)}.ls-toc a.l4{padding-left:42px;color:var(--mute)}
+.lh{text-align:center;font-weight:700;font-size:14px;letter-spacing:.02em;color:var(--mute);margin:26px 0 4px}
+.art{scroll-margin-top:84px;padding:6px 14px;margin:0 -14px 6px;border-radius:12px;transition:background .6s}
+.art.hl{background:var(--soft)}
+.art p{margin:6px 0;text-align:justify;hyphens:none;-webkit-hyphens:none}
+.art p.k-inc{padding-left:1.4em}.art p.k-ali{padding-left:2.8em}.art p.k-ite{padding-left:4em}
+.art p.k-cap b.an{color:var(--g2)}
+.art p.alvo{background:var(--sheet);color:var(--sheetink);border-radius:8px;padding:4px 8px;margin-left:-8px;margin-right:-8px}
+.nt{color:var(--mute);font-size:.8em}
+.art .aq{margin:4px 0 8px}.art .aq button{min-height:36px;padding:4px 12px;font-size:14px}
+.ls-obs{background:var(--soft);border-left:4px solid var(--g2);border-radius:10px;padding:10px 14px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -132,7 +149,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
   <p class="sub">Cargo 406 · Gestor · Instituto Avalia · prova objetiva em 17/01/2027</p></div>
   <div class="cd"><b id="dias">-</b><span>dias para a prova</span></div>
  </div>
- <nav aria-label="Seções"><a href="#painel" data-v="painel">Painel</a><a href="#questoes" data-v="questoes">Questões</a><a href="#simulado" data-v="simulado">Simulado</a><a href="#edital" data-v="edital">Mapa do edital</a><a href="#resumos" data-v="resumos">Resumos</a><a href="#backup" data-v="backup">Backup</a></nav>
+ <nav aria-label="Seções"><a href="#painel" data-v="painel">Painel</a><a href="#questoes" data-v="questoes">Questões</a><a href="#simulado" data-v="simulado">Simulado</a><a href="#edital" data-v="edital">Mapa do edital</a><a href="#resumos" data-v="resumos">Resumos</a><a href="#lei" data-v="lei">Lei seca</a><a href="#backup" data-v="backup">Backup</a></nav>
 </div></header>
 <main>
 <section id="v-painel">
@@ -179,6 +196,8 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 <section id="v-edital" hidden><div id="edm"></div></section>
 
 <section id="v-resumos" hidden><div id="res"></div></section>
+
+<section id="v-lei" hidden><div id="lsx"></div></section>
 
 <section id="v-backup" hidden>
  <h2>Backup do seu desempenho</h2>
@@ -239,9 +258,9 @@ function painel(){
 }
 
 /* ---------- questões ---------- */
-function fillSel(){const F=S.F;const et=F.t&&EDK[F.t];$('#ftop').innerHTML=et?`<span class="tag t-bad" style="font-size:13px">Tópico do edital: ${esc(et.t)}</span> <button class="btn" id="limpatop" style="min-height:36px;padding:4px 12px">Mostrar todos</button>`:'';
+function fillSel(){const F=S.F;const et=F.t&&EDK[F.t];$('#ftop').innerHTML=(et?`<span class="tag t-bad" style="font-size:13px">Tópico do edital: ${esc(et.t)}</span> <button class="btn" id="limpatop" style="min-height:36px;padding:4px 12px">Mostrar todos</button>`:'')+(F.x?`<span class="tag t-bad" style="font-size:13px">Lei seca: ${esc(lxNome(F.x))}</span> <button class="btn" id="limpax" style="min-height:36px;padding:4px 12px">Mostrar todos</button>`:'');
  $('#fd').innerHTML='<option value="">Todas</option>'+D.map(d=>`<option value="${d.k}">${esc(d.n)} (${Q.filter(q=>q.d===d.k).length})</option>`).join('');
- const base=Q.filter(q=>(!F.d||q.d===F.d)&&(!et||casa(q,et))),ks=[...new Set(base.map(q=>q.k))];if(F.k&&!ks.includes(F.k))F.k='';
+ const base=Q.filter(q=>(!F.d||q.d===F.d)&&(!et||casa(q,et))&&(!F.x||(q.lx||[]).some(c=>c.split('|')[0]===F.x))),ks=[...new Set(base.map(q=>q.k))];if(F.k&&!ks.includes(F.k))F.k='';
  $('#fk').innerHTML='<option value="">Todos</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${base.filter(q=>q.k===k).length})</option>`).join('');
  const b2=base.filter(q=>!F.k||q.k===F.k),as=[...new Set(b2.map(q=>q.a))];if(F.a&&!as.includes(F.a))F.a='';
  $('#fa').innerHTML='<option value="">Todos</option>'+as.map(a=>`<option value="${esc(a)}">${esc(a)} (${b2.filter(q=>q.a===a).length})</option>`).join('');
@@ -251,7 +270,7 @@ function list(){return ordenar(filtrar())}
 function hsh(x){let h=2166136261;for(const c of String(x))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function ordenar(L){const o=S.F.o||'alt',sd=S.seed||1;if(o==='cad')return L;const mix=a=>a.slice().sort((x,y)=>hsh(x.id+sd)-hsh(y.id+sd));if(o==='mix')return mix(L);
  const g={};for(const q of mix(L)){const k=q.k;(g[k]=g[k]||[]).push(q)}const gs=Object.values(g).sort((a,b)=>hsh(a[0].k+sd)-hsh(b[0].k+sd)),out=[];let i=0;while(out.length<L.length){for(const x of gs)if(x[i])out.push(x[i]);i++}return out}
-function filtrar(){const F=S.F,et=F.t&&EDK[F.t];return Q.filter(q=>(!et||casa(q,et))&&(!F.d||q.d===F.d)&&(!F.k||q.k===F.k)&&(!F.a||q.a===F.a)&&(!F.n||q.n==F.n)&&(!F.s||q.id===keep||(F.s==='nr'?S.ans[q.id]==null:F.s==='fl'?S.flag[q.id]:F.s==='je'?jaErrou(q.id):st(q)===F.s)))}
+function filtrar(){const F=S.F,et=F.t&&EDK[F.t];return Q.filter(q=>(!et||casa(q,et))&&(!F.x||(q.lx||[]).some(c=>c.split('|')[0]===F.x))&&(!F.d||q.d===F.d)&&(!F.k||q.k===F.k)&&(!F.a||q.a===F.a)&&(!F.n||q.n==F.n)&&(!F.s||q.id===keep||(F.s==='nr'?S.ans[q.id]==null:F.s==='fl'?S.flag[q.id]:F.s==='je'?jaErrou(q.id):st(q)===F.s)))}
 function rQ(){
  const L=list(),card=$('#card');
  $('#cnt').textContent=L.length?`Questão ${Math.min(S.pos,L.length-1)+1} de ${L.length} · ${L.filter(q=>S.ans[q.id]!=null).length} respondidas nesta lista`:'0 questões';
@@ -264,7 +283,7 @@ function rQ(){
  const gl=lab(q)[q.p.indexOf(q.c)],ok=a===q.c;
  card.innerHTML=chips(q).replace('</div>',`${h.length?`<span>· respondida ${h.length}x, ${h.reduce((s,v)=>s+v,0)} acerto(s)</span>`:''}</div>`)+`
  <p class="enun">${esc(q.e)}</p><div role="group" aria-label="Alternativas">${ops}</div>
- ${done?`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Você acertou.':'Você errou.'} Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,ok)}</div>`:''}
+ ${done?`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Você acertou.':'Você errou.'} Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,ok)}${btnLei(q)}</div>`:''}
  <div class="acts"><button class="btn" id="prev" ${S.pos?'':'disabled'}>Anterior</button>${done?'':`<button class="btn p" id="resp" ${sel==null?'disabled':''}>Responder</button>`}<button class="btn" id="flag">${S.flag[q.id]?'Desmarcar revisão':'Marcar para revisão'}</button><span class="sp"></span><button class="btn" id="next" ${S.pos<L.length-1?'':'disabled'}>Próxima</button></div>`;
 }
 function go(i){const L=list(),t=L[i];keep=null;const L2=list(),j=t?L2.indexOf(t):-1;S.pos=j>=0?j:Math.min(i,Math.max(L2.length-1,0));sel=null;save();rQ()}
@@ -325,7 +344,7 @@ function simResult(i){const s=S.sims[i];if(!s){S.simView=null;return simBuilder(
  for(const q of er){const a=s.r[q.id],gl=lab(q)[q.p.indexOf(q.c)];
   h+=`<details class="sm-d"><summary><span>${s.ids.indexOf(q.id)+1}. ${esc(q.a)}</span><span class="muted">${a==null?'em branco':'marcou '+lab(q)[q.p.indexOf(a)]} · gabarito ${gl}</span></summary><div style="padding:0 16px 16px">${chips(q)}<p class="enun">${esc(q.e)}</p>
   ${q.p.map((oi,i)=>`<div class="opt ${oi===q.c?'ok':oi===a?'bad':'dim'}"><span class="bub">${lab(q)[i]}</span><span>${esc(q.o[oi])}</span></div>`).join('')}
-  <div class="fb bad"><h3>Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,false)}</div></div></details>`}
+  <div class="fb bad"><h3>Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,false)}${btnLei(q)}</div></div></details>`}
  return h+simHist()}
 function rSim(){clearInterval(tick);const el=$('#sim');
  if(S.sim){el.innerHTML=simRun();timer();const c=$('#sim .map .cur');if(c)c.scrollIntoView({block:'nearest',inline:'center'});return}
@@ -458,17 +477,62 @@ function extrasTx(){const g={};for(const q of S.extra||[])g[q.k]=(g[q.k]||0)+1;c
 function exp(){$('#exp').value=JSON.stringify({app:'pss406',v:2,data:new Date().toISOString(),ans:S.ans,hist:S.hist,flag:S.flag,sims:S.sims,extra:S.extra});extrasTx()}
 function imp(txt){try{const o=JSON.parse(txt);if(!o||o.app!=='pss406'||!o.hist||o.v!==2)throw 0;S.ans=o.ans||{};S.hist=o.hist;S.flag=o.flag||{};S.sims=o.sims||[];S.extra=o.extra||[];save();build();$('#impmsg').textContent='Backup importado.';exp()}catch(e){$('#impmsg').textContent='Código inválido. Confira se copiou o texto inteiro.'}}
 
+
+/* ---------- lei seca ---------- */
+let LC=[];const LD={};
+const LCK=()=>Object.fromEntries(LC.map(l=>[l.id,l]));
+const nrm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function subNome(sub){if(!sub)return'';return sub.split(',').map(x=>x==='pu'?'parágrafo único':x[0]==='§'?`§ ${x.slice(1)}º`:x).join(', ')}
+function artNome(n){const[b,k]=String(n).split('~');const m=b.match(/^(\d+)(-.+)?$/);const num=m?(+m[1]<10?m[1]+'º':m[1])+(m[2]||''):b;return'Art. '+num+(k?` (${k}ª ocorrência)`:'')}
+function lxNome(c){const[lid,r]=c.split(':'),[n,sub]=(r||'').split('|'),l=LCK()[lid];return artNome(n)+(sub?', '+subNome(sub):'')+(l?` · ${l.s}`:'')}
+const btnLei=q=>{const L=(q.lx||[]).filter(c=>LCK()[c.split(':')[0]]);if(!L.length)return'';return`<div class="res">${L.map(c=>`<button class="btn s" data-lx="${esc(c)}">Lei seca: ${esc(lxNome(c))}</button>`).join('')}</div>`};
+function qPorArt(lid){const m={};for(const q of Q)for(const c of q.lx||[]){const k=c.split('|')[0];if(k.startsWith(lid+':')){const n=k.slice(lid.length+1);m[n]=(m[n]||0)+1}}return m}
+function alvoP(a,sub){if(!sub)return-1;let par=null,inc=null;for(const x of sub.split(',')){if(x==='pu')par='pu';else if(x[0]==='§')par=x.slice(1);else inc=x}
+ const tx=a.p.map(p=>p[1].replace(/<[^>]+>/g,''));let st=0,en=a.p.length,t=-1;
+ if(par){const re=par==='pu'?/^par[áa]grafo [úu]nico/i:new RegExp('^§\\s*'+par+'(?!\\d)');const i=a.p.findIndex((p,i)=>p[0]==='par'&&re.test(tx[i]));if(i<0)return-1;t=st=i;const j=a.p.findIndex((p,k)=>k>i&&p[0]==='par');en=j<0?a.p.length:j}
+ else{const j=a.p.findIndex(p=>p[0]==='par');en=j<0?a.p.length:j}
+ if(inc){const re=new RegExp('^'+inc+'\\s*[-–—]');for(let k=st;k<en;k++)if(a.p[k][0]==='inc'&&re.test(tx[k])){t=k;break}}
+ return t}
+async function rLei(lid,ref){const el=$('#lsx');
+ const back=S.back?`<div class="backbar"><button class="btn p" id="voltar">Voltar à questão</button></div>`:'';
+ if(!LC.length)LC=await getJ('leis.json');
+ const K=LCK();
+ if(!lid||!K[lid]){
+  el.innerHTML=back+`<h2>Lei seca</h2><p class="muted" style="max-width:72ch">Texto oficial compilado do Planalto, só o que está em vigor (trechos revogados retirados). As notas de alteração aparecem em cinza. Cada artigo mostra quantas questões do banco o citam.</p>`+
+  D.filter(d=>LC.some(l=>l.d.includes(d.k))).map(d=>`<h3>${esc(d.n)}</h3><div class="r-list">${LC.filter(l=>l.d.includes(d.k)).map(l=>{const n=Q.filter(q=>(q.lx||[]).some(c=>c.startsWith(l.id+':'))).length;return`<a href="#lei/${esc(l.id)}">${esc(l.t)} <span class="muted">· ${l.n} artigos${n?` · ${n} questões ligadas`:''}</span></a>`}).join('')}</div>`).join('');window.scrollTo(0,0);return}
+ const l=K[lid];
+ if(!LD[lid]){el.innerHTML=back+`<p class="muted">Carregando ${esc(l.s)}...</p>`;LD[lid]=await getJ('lei/'+lid+'.json')}
+ const d=LD[lid],cnt=qPorArt(lid);
+ const [an,sub]=(ref||'').split('|');
+ const toc=(d.toc||[]).map(([lv,t,i])=>`<a href="#" class="l${Math.max(1,lv)}" data-ja="${esc(d.a[i].n)}">${esc(t)}</a>`).join('');
+ const arts=d.a.map(a=>{const tp=a.n===an?alvoP(a,sub):-1;
+  return (a.h||[]).map(h=>`<div class="lh">${esc(h)}</div>`).join('')+`<div class="art" id="a-${esc(a.n)}" data-t="${esc(nrm(a.p.map(p=>p[1].replace(/<[^>]+>/g,'')).join(' ')))}">${a.p.map((p,i)=>`<p class="k-${p[0]}${i===tp?' alvo':''}">${i===0?p[1].replace(/^(Art\.?\s*[\d\.]+\s*[º°o]?(?:\s*[-–]\s*[A-Z]{1,2})?[\.\s]?)/,'<b class="an">$1</b>'):p[1]}</p>`).join('')}${cnt[a.n]?`<div class="aq"><button class="btn s" data-lxq="${esc(lid+':'+a.n)}">Ver ${cnt[a.n]} questão(ões) deste artigo</button></div>`:''}</div>`}).join('');
+ el.innerHTML=back+`<div class="ls-law" style="--lt:${S.back?'64px':'0px'}"><a href="#lei" class="muted">Lei seca</a><h2>${esc(l.t)}</h2>${l.o?`<div class="ls-obs">${esc(l.o)}</div>`:''}
+ <div class="ls-tools"><input id="lsq" type="search" placeholder="Buscar no texto ou digite o número do artigo (ex.: 37)" aria-label="Buscar na lei"><span class="muted" id="lsn"></span></div>
+ ${toc?`<details class="ls-toc"><summary>Sumário</summary>${toc}</details>`:''}<div id="lsa">${arts}</div></div>`;
+ if(an){const t=document.getElementById('a-'+an);if(t){t.scrollIntoView({block:'start'});t.classList.add('hl');const p=t.querySelector('p.alvo');if(p)p.scrollIntoView({block:'center'});setTimeout(()=>t.classList.remove('hl'),5000)}}else window.scrollTo(0,0)}
+function lsBusca(v){const all=document.querySelectorAll('#lsa .art,#lsa .lh'),n=$('#lsn');const t=nrm(v.trim());
+ const m=t.match(/^(?:art\.?\s*)?(\d+(?:-[a-z]{1,2})?)$/i);
+ if(!t){all.forEach(x=>x.hidden=false);n.textContent='';return}
+ if(m){all.forEach(x=>x.hidden=false);n.textContent='';const a=document.getElementById('a-'+m[1].toUpperCase());if(a){a.scrollIntoView({block:'start'});a.classList.add('hl');setTimeout(()=>a.classList.remove('hl'),2500)}return}
+ if(t.length<3)return;let k=0;all.forEach(x=>{if(x.classList.contains('lh')){x.hidden=true;return}const ok=x.dataset.t.includes(t);x.hidden=!ok;if(ok)k++});n.textContent=k+' artigo(s)'}
+document.addEventListener('input',e=>{if(e.target.id==='lsq')lsBusca(e.target.value)});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-ja]');if(!a)return;e.preventDefault();const t=document.getElementById('a-'+a.dataset.ja);if(t){(t.previousElementSibling&&t.previousElementSibling.classList.contains('lh')?t.previousElementSibling:t).scrollIntoView({block:'start'})}});
+
 /* ---------- rotas ---------- */
-const V=['painel','questoes','simulado','edital','resumos','backup'];
+const V=['painel','questoes','simulado','edital','resumos','lei','backup'];
 function view(){const parts=(location.hash||'#painel').slice(1).split('/'),v=V.includes(parts[0])?parts[0]:'painel';
  for(const s of V)$('#v-'+s).hidden=s!==v;
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v));
  if(v!=='simulado')clearInterval(tick);
- if(v==='painel')painel();if(v==='questoes'){fillSel();rQ()}if(v==='simulado')rSim();if(v==='edital')rEdital();if(v==='resumos')rRes(parts[1]&&decodeURIComponent(parts[1]),parts[2]&&decodeURIComponent(parts[2]));if(v==='backup')exp()}
+ if(v==='painel')painel();if(v==='questoes'){fillSel();rQ()}if(v==='simulado')rSim();if(v==='edital')rEdital();if(v==='resumos')rRes(parts[1]&&decodeURIComponent(parts[1]),parts[2]&&decodeURIComponent(parts[2]));if(v==='lei')rLei(parts[1]&&decodeURIComponent(parts[1]),parts[2]&&decodeURIComponent(parts[2]));if(v==='backup')exp()}
 const dias=Math.ceil((new Date(2027,0,17)-new Date())/864e5);$('#dias').textContent=dias>0?dias:'0';
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.classList.contains('row')&&t.dataset.d){S.F={d:t.dataset.d,k:'',a:'',n:'',s:'',t:'',o:S.F.o||'alt'};S.pos=0;sel=null;save();location.hash='#questoes';return}
  if(t.dataset.res){const x=RS[t.dataset.res];S.back=(location.hash||'#questoes').split('/')[0];save();location.hash=`#resumos/${encodeURIComponent(x.rid)}/${encodeURIComponent(t.dataset.res)}`;return}
+ if(t.dataset.lx){const[lid,r]=t.dataset.lx.split(':');S.back=(location.hash||'#questoes').split('/')[0];save();location.hash=`#lei/${encodeURIComponent(lid)}/${encodeURIComponent(r)}`;return}
+ if(t.dataset.lxq){S.F={d:'',k:'',a:'',n:'',s:'',t:'',x:t.dataset.lxq,o:S.F.o||'alt'};S.pos=0;sel=null;keep=null;S.back=null;save();location.hash='#questoes';return}
+ if(t.id==='limpax'){delete S.F.x;S.pos=0;keep=null;save();fillSel();return rQ()}
  if(t.dataset.ed){if(t.dataset.vazio)return;return treinarTopico(t.dataset.ed)}
  if(t.id==='limpatop'){delete S.F.t;S.pos=0;keep=null;save();fillSel();return rQ()}
  if(t.id==='voltar'){const b=S.back||'#questoes';S.back=null;save();location.hash=b;return}
@@ -512,7 +576,7 @@ document.addEventListener('keydown',e=>{if($('#v-questoes').hidden||/SELECT|TEXT
  if(i>=0&&k.length===1&&i<q.p.length&&S.ans[q.id]==null){sel=q.p[i];rQ()}else if(e.key==='Enter'&&sel!=null){e.preventDefault();responder()}else if(e.key==='ArrowRight'&&S.pos<L.length-1)go(S.pos+1);else if(e.key==='ArrowLeft'&&S.pos>0)go(S.pos-1)});
 window.addEventListener('hashchange',view);
 const getJ=f=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
-Promise.all([getJ('questoes.json'),getJ('resumos.json')]).then(([q,r])=>{BASE=Array.isArray(q)?q:[];R=Array.isArray(r)?r:[];RS={};for(const x of R)for(const s of x.s||[])RS[s.id]={rid:x.id,sec:s};build();view()});
+Promise.all([getJ('questoes.json'),getJ('resumos.json'),getJ('leis.json')]).then(([q,r,lc])=>{LC=Array.isArray(lc)?lc:[];BASE=Array.isArray(q)?q:[];R=Array.isArray(r)?r:[];RS={};for(const x of R)for(const s of x.s||[])RS[s.id]={rid:x.id,sec:s};build();view()});
 }
 </script>
 </body>

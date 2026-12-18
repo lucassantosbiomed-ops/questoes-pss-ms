@@ -1,0 +1,178 @@
+[
+{
+"id": "cf",
+"s": "CF/1988",
+"t": "Constituição Federal de 1988",
+"d": [
+"dc",
+"apf",
+"sus",
+"pp",
+"fp"
+],
+"o": "No edital: arts. 1º a 17 (princípios, direitos, nacionalidade, políticos), organização do Estado, arts. 37 a 41, finanças públicas (arts. 163 a 169) e saúde (arts. 196 a 200).",
+"n": 280
+},
+{
+"id": "l8080",
+"s": "Lei 8.080/1990",
+"t": "Lei nº 8.080/1990 - Lei Orgânica da Saúde",
+"d": [
+"sus",
+"pp"
+],
+"o": "",
+"n": 90
+},
+{
+"id": "l8142",
+"s": "Lei 8.142/1990",
+"t": "Lei nº 8.142/1990 - Participação da comunidade e transferências no SUS",
+"d": [
+"sus",
+"pp"
+],
+"o": "",
+"n": 7
+},
+{
+"id": "d7508",
+"s": "Decreto 7.508/2011",
+"t": "Decreto nº 7.508/2011 - Regulamenta a Lei 8.080 (organização do SUS)",
+"d": [
+"sus"
+],
+"o": "",
+"n": 45
+},
+{
+"id": "d1232",
+"s": "Decreto 1.232/1994",
+"t": "Decreto nº 1.232/1994 - Repasse fundo a fundo (FNS)",
+"d": [
+"sus"
+],
+"o": "",
+"n": 13
+},
+{
+"id": "lc141",
+"s": "LC 141/2012",
+"t": "Lei Complementar nº 141/2012 - Valores mínimos em ações e serviços públicos de saúde",
+"d": [
+"sus"
+],
+"o": "",
+"n": 48
+},
+{
+"id": "dl200",
+"s": "DL 200/1967",
+"t": "Decreto-Lei nº 200/1967 - Organização da Administração Federal",
+"d": [
+"apf"
+],
+"o": "",
+"n": 215
+},
+{
+"id": "l13848",
+"s": "Lei 13.848/2019",
+"t": "Lei nº 13.848/2019 - Lei Geral das Agências Reguladoras",
+"d": [
+"apf"
+],
+"o": "Apoio: não está nominalmente no edital.",
+"n": 53
+},
+{
+"id": "l9986",
+"s": "Lei 9.986/2000",
+"t": "Lei nº 9.986/2000 - Gestão de recursos humanos das agências reguladoras",
+"d": [
+"apf"
+],
+"o": "Apoio: não está nominalmente no edital.",
+"n": 27
+},
+{
+"id": "l9649",
+"s": "Lei 9.649/1998",
+"t": "Lei nº 9.649/1998 - Organização da Presidência e Ministérios (agências executivas, arts. 51 e 52)",
+"d": [
+"apf"
+],
+"o": "Apoio: interessa só arts. 51 e 52 (agências executivas).",
+"n": 76
+},
+{
+"id": "l14133",
+"s": "Lei 14.133/2021",
+"t": "Lei nº 14.133/2021 - Licitações e Contratos Administrativos",
+"d": [
+"da"
+],
+"o": "",
+"n": 208
+},
+{
+"id": "l13460",
+"s": "Lei 13.460/2017",
+"t": "Lei nº 13.460/2017 - Direitos dos usuários de serviços públicos",
+"d": [
+"da"
+],
+"o": "",
+"n": 26
+},
+{
+"id": "d9094",
+"s": "Decreto 9.094/2017",
+"t": "Decreto nº 9.094/2017 - Simplificação do atendimento ao usuário",
+"d": [
+"da"
+],
+"o": "",
+"n": 29
+},
+{
+"id": "l8745",
+"s": "Lei 8.745/1993",
+"t": "Lei nº 8.745/1993 - Contratação por tempo determinado",
+"d": [
+"da"
+],
+"o": "No edital: arts. 8º a 12.",
+"n": 15
+},
+{
+"id": "l8112",
+"s": "Lei 8.112/1990",
+"t": "Lei nº 8.112/1990 - Regime Jurídico dos Servidores Públicos Civis da União",
+"d": [
+"da"
+],
+"o": "",
+"n": 247
+},
+{
+"id": "lc101",
+"s": "LRF (LC 101/2000)",
+"t": "Lei Complementar nº 101/2000 - Lei de Responsabilidade Fiscal",
+"d": [
+"fp"
+],
+"o": "",
+"n": 83
+},
+{
+"id": "l4320",
+"s": "Lei 4.320/1964",
+"t": "Lei nº 4.320/1964 - Normas gerais de direito financeiro",
+"d": [
+"fp"
+],
+"o": "Apoio: base de receita, despesa e orçamento.",
+"n": 83
+}
+]
