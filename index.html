@@ -147,6 +147,21 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 .art.frio{opacity:1}.ls-top{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ls-top a{text-decoration:none;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--ink)}.ls-top a b{color:light-dark(#8a6a00,#f0d264)}
 .ls-tools input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--g2)}.ls-tools label{display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;font-size:15px}
 .ls-obs{background:var(--soft);border-left:4px solid var(--g2);border-radius:10px;padding:10px 14px;margin:10px 0}
+.qwrap{position:relative}
+#ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.inking #ink{pointer-events:auto;touch-action:none;cursor:crosshair}
+.inking .qwrap{outline:2px dashed var(--g2);outline-offset:6px;border-radius:8px}
+.inkbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.inkbar .btn{min-height:40px;padding:4px 12px;font-size:15px}
+.inkbar .btn.on{box-shadow:inset 0 0 0 2px var(--g2)}
+.inkbar .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.optw{display:flex;align-items:flex-start;gap:2px}
+.optw .opt{flex:1;min-width:0}
+.cut{flex:none;width:44px;height:44px;margin-top:4px;border:none;background:none;border-radius:10px;color:var(--mute);cursor:pointer;font-size:19px;line-height:1}
+.cut:hover{background:var(--soft)}
+.optw.riscada .opt>span:last-child{text-decoration:line-through;opacity:.45}
+.optw.riscada .bub{opacity:.45}
+.optw.riscada .cut{color:var(--g2)}
 </style>
 </head>
 <body>
@@ -286,12 +301,16 @@ function rQ(){
  const q=L[S.pos],a=S.ans[q.id],done=a!=null,h=S.hist[q.id]||[];
  $('#map').innerHTML=L.map((x,i)=>`<button class="mq ${st(x)} ${S.flag[x.id]?'fl':''} ${i===S.pos?'cur':''}" data-i="${i}" aria-label="Questão ${i+1}">${i+1}</button>`).join('');
  const cur=$('#map .cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});
- const ops=q.p.map((oi,i)=>{let c=done?(oi===q.c?'ok':oi===a?'bad':'dim'):(oi===sel?'sel':'');return`<button class="opt ${c}" data-o="${oi}" ${done?'disabled':''}><span class="bub">${lab(q)[i]}</span><span>${esc(q.o[oi])}</span></button>`}).join('');
+ const cuts=INK.C[q.id]||[];curQ=q;
+ const ops=q.p.map((oi,i)=>{let c=done?(oi===q.c?'ok':oi===a?'bad':'dim'):(oi===sel?'sel':'');const rc=!done&&cuts.includes(oi);return`<div class="optw${rc?' riscada':''}"><button class="opt ${c}" data-o="${oi}" ${done?'disabled':''}><span class="bub">${lab(q)[i]}</span><span>${esc(q.o[oi])}</span></button>${done?'<span class="cut" aria-hidden="true"></span>':`<button class="cut" data-cut="${oi}" aria-label="${rc?'Desfazer risco da':'Riscar a'} alternativa ${lab(q)[i]}" title="${rc?'Desfazer risco':'Riscar alternativa'}">✂︎</button>`}</div>`}).join('');
+ const nk=(INK.S[q.id]||{s:[]}).s.length;
+ const inkbar=`<div class="inkbar"><button class="btn s${INK.on?' on':''}" id="ink-on">${INK.on?'Parar de rabiscar':'Rabiscar com o dedo'}</button>${INK.on?[['red','#d93025','Caneta vermelha'],['blue','#1a5fd0','Caneta azul'],['hl','#f5c400','Marca-texto']].map(([k,c,n])=>`<button class="btn s${INK.tool===k?' on':''}" data-ink="${k}"><span class="dot" style="background:${c}"></span>${n}</button>`).join('')+`<button class="btn s" id="ink-undo" ${nk?'':'disabled'}>Desfazer</button>`:''}${nk?`<button class="btn s" id="ink-clr">Apagar rabiscos</button>`:''}</div>`;
  const gl=lab(q)[q.p.indexOf(q.c)],ok=a===q.c;
  card.innerHTML=chips(q).replace('</div>',`${h.length?`<span>· respondida ${h.length}x, ${h.reduce((s,v)=>s+v,0)} acerto(s)</span>`:''}</div>`)+`
- <p class="enun">${esc(q.e)}</p><div role="group" aria-label="Alternativas">${ops}</div>
+ ${inkbar}<div class="qwrap" id="qwrap"><p class="enun">${esc(q.e)}</p><div role="group" aria-label="Alternativas">${ops}</div><canvas id="ink" aria-hidden="true"></canvas></div>
  ${done?`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Você acertou.':'Você errou.'} Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,ok)}${btnLei(q)}</div>`:''}
  <div class="acts"><button class="btn" id="prev" ${S.pos?'':'disabled'}>Anterior</button>${done?'':`<button class="btn p" id="resp" ${sel==null?'disabled':''}>Responder</button>`}<button class="btn" id="flag">${S.flag[q.id]?'Desmarcar revisão':'Marcar para revisão'}</button><span class="sp"></span><button class="btn" id="next" ${S.pos<L.length-1?'':'disabled'}>Próxima</button></div>`;
+ card.classList.toggle('inking',INK.on);inkSetup(q);
 }
 function go(i){const L=list(),t=L[i];keep=null;const L2=list(),j=t?L2.indexOf(t):-1;S.pos=j>=0?j:Math.min(i,Math.max(L2.length-1,0));sel=null;save();rQ()}
 function responder(){const L=list(),q=L[S.pos];if(!q||sel==null||S.ans[q.id]!=null)return;keep=q.id;S.ans[q.id]=sel;(S.hist[q.id]=S.hist[q.id]||[]).push(sel===q.c?1:0);sel=null;save();rQ()}
@@ -485,6 +504,23 @@ function exp(){$('#exp').value=JSON.stringify({app:'pss406',v:2,data:new Date().
 function imp(txt){try{const o=JSON.parse(txt);if(!o||o.app!=='pss406'||!o.hist||o.v!==2)throw 0;S.ans=o.ans||{};S.hist=o.hist;S.flag=o.flag||{};S.sims=o.sims||[];S.extra=o.extra||[];save();build();$('#impmsg').textContent='Backup importado.';exp()}catch(e){$('#impmsg').textContent='Código inválido. Confira se copiou o texto inteiro.'}}
 
 
+
+/* ---------- rabiscos e alternativas riscadas ---------- */
+let curQ=null;const INK={on:false,tool:'red',S:{},C:{}};
+try{const o=JSON.parse(localStorage.getItem('pssInk')||'{}');INK.S=o.S||{};INK.C=o.C||{}}catch(e){}
+function inkSave(){try{for(const[id,v]of Object.entries(INK.S))if(!v.s.length)delete INK.S[id];const k=Object.keys(INK.S);while(k.length>150)delete INK.S[k.shift()];localStorage.setItem('pssInk',JSON.stringify({S:INK.S,C:INK.C}))}catch(e){}}
+const PEN={red:['#d93025',3,1],blue:['#1a5fd0',3,1],hl:['#f5c400',18,.38]};
+function inkStroke(ctx,st,k){const[c,w,al]=PEN[st.t]||PEN.red,p=st.p;if(!p.length)return;ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(p[0][0]*k,p[0][1]*k);if(p.length===1)ctx.lineTo(p[0][0]*k+.1,p[0][1]*k);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0]*k,p[i][1]*k);ctx.stroke();ctx.restore()}
+function inkSetup(q){const w=$('#qwrap'),cv=$('#ink');if(!w||!cv)return;const r=w.getBoundingClientRect();if(!r.width)return;const dpr=window.devicePixelRatio||1;
+ cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ const draw=()=>{ctx.clearRect(0,0,r.width,r.height);const d=INK.S[q.id];if(d)for(const st of d.s)inkStroke(ctx,st,r.width/d.w)};draw();
+ if(!INK.on){cv.onpointerdown=cv.onpointermove=cv.onpointerup=cv.onpointercancel=null;return}
+ let cur=null;const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}const d=INK.S[q.id]||(INK.S[q.id]={w:r.width,s:[]}),kk=r.width/d.w,[x,y]=pt(e);cur={t:INK.tool,p:[[+(x/kk).toFixed(1),+(y/kk).toFixed(1)]]};d.s.push(cur);draw()};
+ cv.onpointermove=e=>{if(!cur)return;e.preventDefault();const d=INK.S[q.id],kk=r.width/d.w,[x,y]=pt(e);cur.p.push([+(x/kk).toFixed(1),+(y/kk).toFixed(1)]);draw()};
+ cv.onpointerup=cv.onpointercancel=()=>{if(!cur)return;cur=null;inkSave();const u=$('#ink-undo');if(u)u.disabled=false;if(!$('#ink-clr')){const b=document.createElement('button');b.className='btn s';b.id='ink-clr';b.textContent='Apagar rabiscos';$('.inkbar').appendChild(b)}}}
+let inkRT=null;window.addEventListener('resize',()=>{clearTimeout(inkRT);inkRT=setTimeout(()=>{if(curQ&&$('#qwrap'))inkSetup(curQ)},150)});
+
 /* ---------- lei seca ---------- */
 let LC=[];const LD={};
 const LCK=()=>Object.fromEntries(LC.map(l=>[l.id,l]));
@@ -545,6 +581,11 @@ const dias=Math.ceil((new Date(2027,0,17)-new Date())/864e5);$('#dias').textCont
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.classList.contains('row')&&t.dataset.d){S.F={d:t.dataset.d,k:'',a:'',n:'',s:'',t:'',o:S.F.o||'alt'};S.pos=0;sel=null;save();location.hash='#questoes';return}
  if(t.dataset.res){const x=RS[t.dataset.res];S.back=(location.hash||'#questoes').split('/')[0];save();location.hash=`#resumos/${encodeURIComponent(x.rid)}/${encodeURIComponent(t.dataset.res)}`;return}
+ if(t.id==='ink-on'){INK.on=!INK.on;return rQ()}
+ if(t.dataset.ink){INK.tool=t.dataset.ink;return rQ()}
+ if(t.id==='ink-undo'&&curQ){const d=INK.S[curQ.id];if(d)d.s.pop();inkSave();return rQ()}
+ if(t.id==='ink-clr'&&curQ){delete INK.S[curQ.id];inkSave();return rQ()}
+ if(t.dataset.cut!=null&&curQ){const o=+t.dataset.cut,c=INK.C[curQ.id]||[];INK.C[curQ.id]=c.includes(o)?c.filter(x=>x!==o):[...c,o];if(!INK.C[curQ.id].length)delete INK.C[curQ.id];inkSave();return rQ()}
  if(t.dataset.lx){const[lid,r]=t.dataset.lx.split(':');S.back=(location.hash||'#questoes').split('/')[0];save();location.hash=`#lei/${encodeURIComponent(lid)}/${encodeURIComponent(r)}`;return}
  if(t.dataset.lxq){S.F={d:'',k:'',a:'',n:'',s:'',t:'',x:t.dataset.lxq,o:S.F.o||'alt'};S.pos=0;sel=null;keep=null;S.back=null;save();location.hash='#questoes';return}
  if(t.id==='limpax'){delete S.F.x;S.pos=0;keep=null;save();fillSel();return rQ()}
