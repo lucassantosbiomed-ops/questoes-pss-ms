@@ -194,6 +194,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
  <div class="rows" id="disc"></div>
  <div id="edres"></div>
  <div class="weak"><h2>Assuntos para revisar</h2><ol id="weak" class="muted"></ol></div>
+ <div class="weak" id="fichas"></div>
  <p class="note">Projeção = taxa de acerto em cada disciplina × pontos da disciplina na prova (Tabela 10.2). Disciplinas sem questões respondidas contam como zero. Questões feitas no simulado também entram aqui.</p>
 </section>
 
@@ -276,7 +277,7 @@ function painel(){
   const tg=!has?'<span class="tag t-n">sem dados</span>':v>=m/2?'<span class="tag t-ok">ok</span>':'<span class="tag t-bad">atenção</span>';return`<div class="blk"><span>${n} ${tg}</span><b>${fmt(v)} / ${fmt(m)}</b></div>`}).join('');
  const g={};for(const q of Q){const h=S.hist[q.id];if(!h)continue;const k=q.d+'|'+q.a;g[k]=g[k]||{d:q.d,a:q.a,t:0,c:0};g[k].t+=h.length;for(const v of h)g[k].c+=v}
  const w=Object.values(g).filter(x=>x.t>=2&&x.c<x.t).sort((a,b)=>a.c/a.t-b.c/b.t).slice(0,6);
- $('#edres').innerHTML=edResumo();$('#weak').innerHTML=w.length?w.map(x=>`<li><b style="color:var(--ink)">${esc(x.a)}</b> · ${esc(DK[x.d].n)} · ${pct(x.c,x.t)} de acerto em ${x.t} respostas</li>`).join(''):'<li>Aparece aqui quando houver erros em assuntos com pelo menos duas respostas.</li>';
+ $('#edres').innerHTML=edResumo();{const F=(R||[]).filter(r=>r.f);$('#fichas').innerHTML=F.length?`<h2>Fichas de revisão rápida</h2><p class="muted">Uma página com o que mais confunde. Releia antes de voltar às questões do tema.</p><div class="res">${F.map(r=>`<button class="btn s" data-res="${esc(r.s[0].id)}">${esc(r.t)}</button>`).join('')}</div>`:''}$('#weak').innerHTML=w.length?w.map(x=>`<li><b style="color:var(--ink)">${esc(x.a)}</b> · ${esc(DK[x.d].n)} · ${pct(x.c,x.t)} de acerto em ${x.t} respostas</li>`).join(''):'<li>Aparece aqui quando houver erros em assuntos com pelo menos duas respostas.</li>';
 }
 
 /* ---------- questões ---------- */
