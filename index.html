@@ -181,6 +181,11 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 .aicfg input{width:100%;min-height:44px;font-size:16px;padding:8px 10px;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .aicfg .row{display:flex;gap:8px;flex-wrap:wrap}.aicfg a{color:var(--g2)}
 @media (max-width:600px){#ai{right:0;bottom:0;width:100vw;height:85vh;border-radius:16px 16px 0 0}}
+.evo{margin-top:28px}.evh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.evh h2{flex:1;margin:0}
+.evh select{width:auto;flex:0 1 auto;min-height:40px;font-size:15px;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#evc{margin-top:10px}#evc svg{width:100%;height:auto;display:block;overflow:visible}
+.evleg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}.evleg i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.evk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}.evk div{background:var(--soft);border-radius:12px;padding:10px 12px}.evk b{display:block;font-size:22px}.evk span{font-size:13px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -212,6 +217,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
  <h2>Disciplinas</h2>
  <div class="rows" id="disc"></div>
  <div id="edres"></div>
+ <div class="evo"><div class="evh"><h2>Evolução do desempenho</h2><select id="evd" aria-label="Disciplina"></select><select id="evg" aria-label="Agrupar"><option value="d">Por dia</option><option value="w">Por semana</option></select></div><div id="evc"></div><div class="evleg"><span><i style="background:var(--g2)"></i>Acerto no período</span><span><i style="background:#c9a227"></i>Acerto acumulado</span><span><i style="background:var(--line)"></i>Questões respondidas</span><span>- - corte 50% · meta 62,5%</span></div><div class="evk" id="evk"></div><p class="muted" id="evtx" style="margin-top:8px"></p></div>
  <div class="weak"><h2>Assuntos para revisar</h2><ol id="weak" class="muted"></ol></div>
  <div class="weak" id="fichas"></div>
  <p class="note">Projeção = taxa de acerto em cada disciplina × pontos da disciplina na prova (Tabela 10.2). Disciplinas sem questões respondidas contam como zero. Questões feitas no simulado também entram aqui.</p>
@@ -288,6 +294,7 @@ const chips=q=>`<div class="chips"><b>${esc(DK[q.d].n)}</b><span>${esc(q.k)}</sp
 
 /* ---------- painel ---------- */
 function painel(){
+ try{rEvo()}catch(e){console.error(e)}
  let sum=0,blk={G:[0,0],E:[0,0]},rows='';
  for(const d of D){const qs=Q.filter(q=>q.d===d.k),{t,c}=tot(qs.map(q=>q.id)),pts=d.q*d.p,pr=t?pts*c/t:0;sum+=pr;blk[d.b][0]+=pr;blk[d.b][1]+=pts;
   rows+=`<button class="row" data-d="${d.k}"><span><b>${esc(d.n)}</b><div class="bar"><i style="width:${t?Math.round(100*c/t):0}%"></i></div></span><span class="n hx">${d.q} × ${fmt(d.p)}</span><span class="n hx">${qs.length}</span><span class="n">${pct(c,t)}</span><span class="n">${t?fmt(pr):'-'} / ${fmt(pts)}</span></button>`}
@@ -336,7 +343,7 @@ function rQ(){
  card.classList.toggle('inking',INK.on);inkSetup(q);
 }
 function go(i){const L=list(),t=L[i];keep=null;const L2=list(),j=t?L2.indexOf(t):-1;S.pos=j>=0?j:Math.min(i,Math.max(L2.length-1,0));sel=null;save();rQ()}
-function responder(){const L=list(),q=L[S.pos];if(!q||sel==null||S.ans[q.id]!=null)return;keep=q.id;S.ans[q.id]=sel;(S.hist[q.id]=S.hist[q.id]||[]).push(sel===q.c?1:0);sel=null;save();rQ()}
+function responder(){const L=list(),q=L[S.pos];if(!q||sel==null||S.ans[q.id]!=null)return;keep=q.id;S.ans[q.id]=sel;(S.hist[q.id]=S.hist[q.id]||[]).push(sel===q.c?1:0);evAdd(q.d,sel===q.c);sel=null;save();rQ()}
 
 /* ---------- simulado ---------- */
 const B={sit:'',min:'240',cnt:{}};
@@ -376,7 +383,7 @@ function timer(){clearInterval(tick);const s=S.sim;if(!s||!s.lim)return;const up
 function finish(auto){const s=S.sim;if(!s)return;clearInterval(tick);
  const rec={dt:Date.now(),dur:Date.now()-s.t0,ids:s.ids,r:s.r,ac:0,pts:0,max:0,auto:!!auto};
  for(const id of s.ids){const q=QI[id];if(!q)continue;const ok=s.r[id]===q.c;rec.max+=DK[q.d].p;if(ok){rec.ac++;rec.pts+=DK[q.d].p}
-  if(s.r[id]!=null)(S.hist[id]=S.hist[id]||[]).push(ok?1:0)}
+  if(s.r[id]!=null){(S.hist[id]=S.hist[id]||[]).push(ok?1:0);evAdd(q.d,ok)}}
  S.sims.unshift(rec);S.sim=null;S.simView=0;save();rSim()}
 function simResult(i){const s=S.sims[i];if(!s){S.simView=null;return simBuilder()}
  const por={},porA={};for(const id of s.ids){const q=QI[id];if(!q)continue;const ok=s.r[id]===q.c?1:0;(por[q.d]=por[q.d]||[0,0]);por[q.d][0]+=ok;por[q.d][1]++;const k=q.d+'|'+q.a;(porA[k]=porA[k]||[0,0]);porA[k][0]+=ok;porA[k][1]++}
@@ -523,10 +530,51 @@ function extrasTx(){const g={};for(const q of S.extra||[])g[q.k]=(g[q.k]||0)+1;c
  $('#extras').innerHTML=e.length?'Importadas neste aparelho: '+e.map(([k,n])=>`${esc(k)} (${n})`).join(', ')+' <button class="btn" id="limpaext" style="margin-left:8px">Remover importadas</button>':''}
 
 /* ---------- backup ---------- */
-function exp(){$('#exp').value=JSON.stringify({app:'pss406',v:2,data:new Date().toISOString(),ans:S.ans,hist:S.hist,flag:S.flag,sims:S.sims,extra:S.extra});extrasTx()}
-function imp(txt){try{const o=JSON.parse(txt);if(!o||o.app!=='pss406'||!o.hist||o.v!==2)throw 0;S.ans=o.ans||{};S.hist=o.hist;S.flag=o.flag||{};S.sims=o.sims||[];S.extra=o.extra||[];save();build();$('#impmsg').textContent='Backup importado.';exp()}catch(e){$('#impmsg').textContent='Código inválido. Confira se copiou o texto inteiro.'}}
+function exp(){$('#exp').value=JSON.stringify({app:'pss406',v:2,data:new Date().toISOString(),ans:S.ans,hist:S.hist,flag:S.flag,sims:S.sims,extra:S.extra,ev:S.ev,ev0:S.ev0});extrasTx()}
+function imp(txt){try{const o=JSON.parse(txt);if(!o||o.app!=='pss406'||!o.hist||o.v!==2)throw 0;S.ans=o.ans||{};S.hist=o.hist;S.flag=o.flag||{};S.sims=o.sims||[];S.extra=o.extra||[];if(o.ev){S.ev=o.ev;S.ev0=o.ev0||null;S.evInit=1}else{S.ev=null;S.evInit=0}save();build();$('#impmsg').textContent='Backup importado.';exp()}catch(e){$('#impmsg').textContent='Código inválido. Confira se copiou o texto inteiro.'}}
 
 
+
+
+/* ---------- evolução do desempenho ---------- */
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function evAdd(d,ok,t=Date.now()){S.ev=S.ev||{};const e=S.ev[dk(t)]=S.ev[dk(t)]||{};const a=e[d]=e[d]||[0,0];a[0]++;if(ok)a[1]++}
+function evInit(){if(S.evInit||!Q.length)return;S.ev=S.ev||{};const sim={};
+ for(const r of S.sims||[])for(const id of r.ids||[]){const q=QI[id];if(!q||r.r[id]==null)continue;const ok=r.r[id]===q.c;evAdd(q.d,ok,r.dt);const a=sim[q.d]=sim[q.d]||[0,0];a[0]++;if(ok)a[1]++}
+ const base={};let n=0;for(const q of Q){const h=S.hist[q.id];if(!h)continue;const a=base[q.d]=base[q.d]||[0,0];a[0]+=h.length;for(const v of h)a[1]+=v}
+ for(const d in base){const s2=sim[d]||[0,0];base[d]=[Math.max(0,base[d][0]-s2[0]),Math.max(0,base[d][1]-s2[1])];n+=base[d][0]}
+ S.ev0=n?{dt:Date.now(),d:base}:null;S.evInit=1;save()}
+function semana(k){const d=new Date(k+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return dk(d)}
+const dBR=k=>{const[y,m,d]=k.split('-');return d+'/'+m};
+function evSerie(dsel,gr){const pts={};for(const[k,e]of Object.entries(S.ev||{})){const kk=gr==='w'?semana(k):k;const p=pts[kk]=pts[kk]||[0,0];for(const[d,a]of Object.entries(e)){if(dsel&&d!==dsel)continue;p[0]+=a[0];p[1]+=a[1]}}
+ let b=[0,0];if(S.ev0)for(const[d,a]of Object.entries(S.ev0.d)){if(dsel&&d!==dsel)continue;b[0]+=a[0];b[1]+=a[1]}
+ return{b,pts:Object.keys(pts).sort().map(k=>({k,t:pts[k][0],c:pts[k][1]})).filter(p=>p.t)}}
+function rEvo(){evInit();const sd=$('#evd'),sg=$('#evg');if(!sd)return;
+ if(!sd.options.length){sd.innerHTML='<option value="">Todas as disciplinas</option>'+D.map(d=>`<option value="${esc(d.k)}">${esc(d.n)}</option>`).join('');sd.value=S.evD||'';sg.value=S.evG||'d'}
+ const{b,pts}=evSerie(sd.value,sg.value);const el=$('#evc');
+ const sem=gr=>gr==='w'?'semana':'dia';
+ if(!pts.length){el.innerHTML=`<p class="muted">${b[0]?`Antes do registro por data: ${b[0]} respostas, ${pct(b[1],b[0])} de acerto. A curva começa a ser desenhada a partir de hoje, a cada questão respondida.`:'Responda questões para começar a ver a sua evolução.'}</p>`;$('#evk').innerHTML='';$('#evtx').textContent='';return}
+ const W=760,H=260,ml=40,mr=12,mt=14,mb=34,iw=W-ml-mr,ih=H-mt-mb;
+ const all=(b[0]?[{k:'antes',t:b[0],c:b[1],base:1}]:[]).concat(pts);const n=all.length;
+ const x=i=>ml+(n===1?iw/2:i*iw/(n-1)),y=v=>mt+ih*(1-v);const vmax=Math.max(...all.map(p=>p.t));
+ let acT=0,acC=0;const cum=all.map(p=>{acT+=p.t;acC+=p.c;return acC/acT});
+ const bw=Math.max(4,Math.min(26,iw/n*.5));
+ const bars=all.map((p,i)=>`<rect x="${x(i)-bw/2}" y="${mt+ih-ih*.35*p.t/vmax}" width="${bw}" height="${ih*.35*p.t/vmax}" rx="3" fill="var(--line)" opacity=".7"><title>${p.t} questões</title></rect>`).join('');
+ const grid=[0,.25,.5,.75,1].map(v=>`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1" opacity=".5"/><text x="${ml-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v*100}%</text>`).join('');
+ const ref=`<line x1="${ml}" x2="${W-mr}" y1="${y(.5)}" y2="${y(.5)}" stroke="#c0392b" stroke-dasharray="5 4" stroke-width="1.5" opacity=".7"/><line x1="${ml}" x2="${W-mr}" y1="${y(.625)}" y2="${y(.625)}" stroke="#15803d" stroke-dasharray="5 4" stroke-width="1.5" opacity=".7"/>`;
+ const path=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+ const per=all.map(p=>p.c/p.t);
+ const step=Math.ceil(n/10);const lbl=all.map((p,i)=>(i%step===0||i===n-1)?`<text x="${x(i)}" y="${H-12}" text-anchor="${n>1&&i===n-1?'end':i===0&&n>1?'start':'middle'}" font-size="11" fill="var(--mute)">${p.base?'antes':dBR(p.k)}</text>`:'').join('');
+ const dots=per.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="var(--g2)"><title>${all[i].base?'Antes do registro':(sg.value==='w'?'Semana de ':'')+dBR(all[i].k)}: ${pct(all[i].c,all[i].t)} em ${all[i].t} questões</title></circle>`).join('');
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico da evolução do acerto por ${sem(sg.value)}">${grid}${bars}${ref}<path d="${path(per)}" fill="none" stroke="var(--g2)" stroke-width="2.5" stroke-linejoin="round"/><path d="${path(cum)}" fill="none" stroke="#c9a227" stroke-width="2.5" stroke-dasharray="1 0" stroke-linejoin="round"/>${dots}${lbl}</svg>`;
+ const ult=pts[pts.length-1],ant=pts.length>1?pts[pts.length-2]:null,tt=pts.reduce((a,p)=>a+p.t,0),tc=pts.reduce((a,p)=>a+p.c,0);
+ const dif=ant?Math.round(100*ult.c/ult.t)-Math.round(100*ant.c/ant.t):null;
+ const rec=pts.slice(-7),rt=rec.reduce((a,p)=>a+p.t,0),rc=rec.reduce((a,p)=>a+p.c,0);
+ $('#evk').innerHTML=`<div><b>${pct(ult.c,ult.t)}</b><span>${sg.value==='w'?'nesta semana':'no último dia'} (${ult.t} questões)</span></div>`+
+  (dif!=null?`<div><b style="color:${dif>=0?'#15803d':'#c0392b'}">${dif>0?'+':''}${dif} p.p.</b><span>em relação ${sg.value==='w'?'à semana':'ao dia'} anterior</span></div>`:'')+
+  `<div><b>${pct(rc,rt)}</b><span>${rec.length===1?(sg.value==='w'?'na única semana':'no único dia'):'nos últimos '+rec.length+(sg.value==='w'?' semanas':' dias')} com estudo</span></div><div><b>${tt}</b><span>questões desde que o registro começou</span></div>`;
+ $('#evtx').textContent=b[0]?`O ponto "antes" junta as ${b[0]} respostas dadas antes do registro por data (${pct(b[1],b[0])} de acerto). Simulados entram na data em que foram feitos.`:''}
+document.addEventListener('change',e=>{if(e.target.id==='evd'||e.target.id==='evg'){S.evD=$('#evd').value;S.evG=$('#evg').value;save();rEvo()}});
 
 /* ---------- rabiscos e alternativas riscadas ---------- */
 let curQ=null;const INK={on:false,tool:'red',S:{},C:{}};
@@ -719,7 +767,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='copy'){const ta=$('#exp');ta.select();(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>$('#copymsg').textContent='Copiado.').catch(()=>$('#copymsg').textContent='Selecionado: use Copiar do sistema.');return}
  if(t.id==='doimp')return imp($('#imp').value);
  if(t.id==='limpaext'){if(t.dataset.c){S.extra=[];save();build();exp()}else{t.dataset.c=1;t.textContent='Confirmar remoção'}return}
- if(t.id==='zero'){if(t.dataset.c){S.ans={};S.hist={};S.flag={};S.sims=[];S.sim=null;S.simView=null;save();$('#zeromsg').textContent='Estatísticas apagadas.';delete t.dataset.c;t.textContent='Apagar todas as estatísticas';exp()}else{t.dataset.c=1;t.textContent='Confirmar: apagar tudo';$('#zeromsg').textContent='Isso não pode ser desfeito. Faça um backup antes.'}}
+ if(t.id==='zero'){if(t.dataset.c){S.ans={};S.hist={};S.flag={};S.sims=[];S.sim=null;S.simView=null;S.ev={};S.ev0=null;S.evInit=1;save();$('#zeromsg').textContent='Estatísticas apagadas.';delete t.dataset.c;t.textContent='Apagar todas as estatísticas';exp()}else{t.dataset.c=1;t.textContent='Confirmar: apagar tudo';$('#zeromsg').textContent='Isso não pode ser desfeito. Faça um backup antes.'}}
 });
 for(const [id,k] of [['#fd','d'],['#fk','k'],['#fa','a'],['#fn','n'],['#fs','s'],['#fo','o']])$(id).addEventListener('change',e=>{keep=null;S.F[k]=e.target.value;if(k==='d'){S.F.k='';S.F.a='';if(S.F.t&&e.target.value&&!EDK[S.F.t].ds.includes(e.target.value))delete S.F.t}if(k==='k')S.F.a='';S.pos=0;sel=null;save();fillSel();rQ()});
 document.addEventListener('change',e=>{const t=e.target;
