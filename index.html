@@ -177,6 +177,9 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 #aif{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
 #aif textarea{flex:1;resize:none;min-height:44px;max-height:120px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 #aif button{min-height:44px}
+.aicfg{background:var(--soft);border-radius:12px;padding:12px;font-size:14px;line-height:1.5}
+.aicfg input{width:100%;min-height:44px;font-size:16px;padding:8px 10px;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.aicfg .row{display:flex;gap:8px;flex-wrap:wrap}.aicfg a{color:var(--g2)}
 @media (max-width:600px){#ai{right:0;bottom:0;width:100vw;height:85vh;border-radius:16px 16px 0 0}}
 </style>
 </head>
@@ -237,7 +240,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 <section id="v-resumos" hidden><div id="res"></div></section>
 
 <section id="v-lei" hidden><div id="lsx"></div></section>
-<div id="ai" hidden role="dialog" aria-label="Tirar dúvida com o Claude"><header><b id="ait">Dúvida sobre a questão</b><button id="aiclr" title="Nova conversa" aria-label="Nova conversa">↺</button><button id="aix" title="Fechar" aria-label="Fechar">×</button></header>
+<div id="ai" hidden role="dialog" aria-label="Tirar dúvida com o Claude"><header><b id="ait">Dúvida sobre a questão</b><button id="aicfg" title="Chave da API" aria-label="Configurar chave da API" hidden>⚙</button><button id="aiclr" title="Nova conversa" aria-label="Nova conversa">↺</button><button id="aix" title="Fechar" aria-label="Fechar">×</button></header>
 <div id="aim" aria-live="polite"></div><div id="aichips"></div>
 <form id="aif"><textarea id="aiq" rows="1" placeholder="Pergunte sua dúvida..." aria-label="Sua pergunta"></textarea><button class="btn p" id="aisend" type="submit">Enviar</button></form></div>
 
@@ -543,8 +546,25 @@ let inkRT=null;window.addEventListener('resize',()=>{clearTimeout(inkRT);inkRT=s
 
 
 /* ---------- tirar dúvida com o Claude ---------- */
-const AI={fn:null,h:{},q:null,busy:false,ctrl:null};
-const btnAI=()=>AI.fn?`<div class="res"><button class="btn p" id="ai-open">Tirar dúvida com o Claude</button></div>`:'';
+const AI={fn:null,h:{},q:null,busy:false,ctrl:null,inClaude:!!(window.claude&&window.claude.use),cfg:false};
+const AIKEY='pssApiKey',AIMODEL='claude-sonnet-5-5';
+const aiKey=()=>{try{return localStorage.getItem(AIKEY)||''}catch(e){return''}};
+const btnAI=()=>(AI.fn||!AI.inClaude)?`<div class="res"><button class="btn p" id="ai-open">Tirar dúvida com o Claude</button></div>`:'';
+async function apiFn(msgs,o={}){const key=aiKey();if(!key)throw{code:'no_key'};
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:AIMODEL,max_tokens:2000,stream:true,messages:msgs})});
+ if(!r.ok){let m='';try{const j=await r.json();m=(j.error&&j.error.message)||''}catch(e){}throw{code:r.status===401?'bad_key':r.status===429?'rate_limited':/credit|balance|billing/i.test(m)?'no_credit':'api',message:m,status:r.status}}
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
+ for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+  while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith('data:'))continue;let ev;try{ev=JSON.parse(ln.slice(5))}catch(e){continue}
+   if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;o.onText&&o.onText({text,delta:ev.delta.text})}
+   else if(ev.type==='error')throw{code:'api',message:(ev.error&&ev.error.message)||'',text}}}
+ return{text,truncated:false}}
+const aiFn=()=>AI.fn||(!AI.inClaude&&aiKey()?apiFn:null);
+function aiSetup(){const m=$('#aim'),k=aiKey();$('#aichips').innerHTML='';
+ m.innerHTML=`<div class="aicfg"><b>Usar o Claude neste site</b><br>Cole a sua chave da API da Anthropic. Ela fica salva <b>só neste aparelho</b> (não vai para o GitHub nem para o backup). Crie a chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> e, se quiser, defina um limite de gasto mensal lá.
+ <input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-..." aria-label="Chave da API" value="">
+ <div class="row"><button class="btn p" id="aikeysave" type="button">Salvar chave</button>${k?'<button class="btn" id="aikeydel" type="button">Remover chave</button>':''}${k?'<button class="btn" id="aikeyback" type="button">Voltar à conversa</button>':''}</div>
+ ${k?'<p class="muted" style="margin:8px 0 0">Já existe uma chave salva neste aparelho (terminada em '+esc(k.slice(-4))+').</p>':''}</div>`;$('#aisend').disabled=true}
 (async()=>{try{if(!(window.claude&&window.claude.use))return;const f=await window.claude.use('sample');if(f){AI.fn=f;if(curQ&&$('.fb')&&!$('#ai-open'))rQ()}}catch(e){}})();
 const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
 function mdSafe(t){let e=esc(t);e=e.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'• ');return e.replace(/\n/g,'<br>')}
@@ -565,17 +585,17 @@ Gabarito: ${cor}. Lucas marcou: ${sua}.
 COMENTÁRIO DA PLATAFORMA
 ${strip(q.x||'').slice(0,4000)}
 ${lei?`\nLEI SECA RELACIONADA (texto oficial)${lei}`:''}`}
-function aiRender(){const m=$('#aim'),h=AI.h[AI.q.id]||[];m.innerHTML=h.length?'':`<div class="am a">Pergunte o que quiser sobre esta questão: por que uma alternativa está errada, um macete, um exemplo do dia a dia ou questões parecidas para treinar.</div>`;
+function aiRender(){if(!AI.inClaude){$('#aicfg').hidden=false;if(!aiKey()||AI.cfg)return aiSetup()}const m=$('#aim'),h=AI.h[AI.q.id]||[];m.innerHTML=h.length?'':`<div class="am a">Pergunte o que quiser sobre esta questão: por que uma alternativa está errada, um macete, um exemplo do dia a dia ou questões parecidas para treinar.</div>`;
  for(const x of h){const d=document.createElement('div');d.className='am '+(x.role==='user'?'u':x.err?'a er':'a');if(x.role==='user')d.textContent=x.show||x.content;else d.innerHTML=mdSafe(x.content||'...');m.appendChild(d)}m.scrollTop=m.scrollHeight;
  const ch=['Por que a minha resposta está errada?','Explique como se eu fosse uma criança','Me dê um macete para não errar mais','Crie 3 questões parecidas, estilo Avalia, com gabarito no final'];
  $('#aichips').innerHTML=h.length?'':ch.map(c=>`<button type="button" data-aic="${esc(c)}">${esc(c)}</button>`).join('');$('#aisend').disabled=AI.busy}
-async function aiAsk(txt){txt=String(txt||'').trim();if(!txt||AI.busy||!AI.fn||!AI.q)return;const q=AI.q,h=AI.h[q.id]=AI.h[q.id]||[];
+async function aiAsk(txt){txt=String(txt||'').trim();const fn=aiFn();if(!txt||AI.busy||!fn||!AI.q)return;const q=AI.q,h=AI.h[q.id]=AI.h[q.id]||[];
  const first=!h.some(x=>x.role==='user');const content=first?(await aiContexto(q))+'\n\nPERGUNTA DO LUCAS: '+txt:txt;
  h.push({role:'user',content,show:txt});const ans={role:'assistant',content:''};h.push(ans);AI.busy=true;aiRender();
  const msgs=h.filter(x=>x!==ans&&!x.err).map(x=>({role:x.role,content:x.content}));AI.ctrl=new AbortController();
  const last=()=>$('#aim').lastElementChild;
- try{const r=await AI.fn(msgs,{cache:false,signal:AI.ctrl.signal,onText:({text})=>{ans.content=text;const el=last();if(el){el.innerHTML=mdSafe(text);$('#aim').scrollTop=$('#aim').scrollHeight}}});ans.content=r.text||ans.content}
- catch(e){if(e&&e.code==='not_granted'){ans.content='O acesso ao Claude não foi liberado nesta página. Para usar, aceite o pedido de permissão quando ele aparecer.'}else if(e&&e.code==='rate_limited'){ans.content='Muitas perguntas seguidas. Espere um pouco e tente de novo.'}else if(e&&e.name==='AbortError'){ans.content=ans.content||'(resposta interrompida)'}else{ans.content=(e&&e.text)||'Não consegui responder agora. Tente de novo em instantes.'}ans.err=!(e&&e.text)}
+ try{const r=await fn(msgs,{cache:false,signal:AI.ctrl.signal,onText:({text})=>{ans.content=text;const el=last();if(el){el.innerHTML=mdSafe(text);$('#aim').scrollTop=$('#aim').scrollHeight}}});ans.content=r.text||ans.content}
+ catch(e){if(e&&e.code==='bad_key'){ans.content='A chave da API foi recusada. Toque em ⚙ e confira a chave.'}else if(e&&e.code==='no_credit'){ans.content='A conta da API está sem crédito. Adicione saldo em console.anthropic.com (Billing).'}else if(e&&e.code==='api'&&!e.text){ans.content='A API respondeu com erro'+(e.status?' ('+e.status+')':'')+'. '+(e.message||'Tente de novo.')}else if(e&&e.code==='not_granted'){ans.content='O acesso ao Claude não foi liberado nesta página. Para usar, aceite o pedido de permissão quando ele aparecer.'}else if(e&&e.code==='rate_limited'){ans.content='Muitas perguntas seguidas. Espere um pouco e tente de novo.'}else if(e&&e.name==='AbortError'){ans.content=ans.content||'(resposta interrompida)'}else{ans.content=(e&&e.text)||'Não consegui responder agora. Tente de novo em instantes.'}ans.err=!(e&&e.text)}
  AI.busy=false;AI.ctrl=null;aiRender()}
 function aiAbrir(){if(!curQ)return;AI.q=curQ;$('#ait').textContent='Dúvida: '+(curQ.a||curQ.k||'questão').slice(0,60);$('#ai').hidden=false;aiRender();setTimeout(()=>$('#aiq').focus(),50)}
 document.addEventListener('submit',e=>{if(e.target.id!=='aif')return;e.preventDefault();const t=$('#aiq');const v=t.value;t.value='';aiAsk(v)});
@@ -584,7 +604,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='ai-open')aiAbrir();
  else if(t.id==='aix'){if(AI.ctrl)AI.ctrl.abort();$('#ai').hidden=true}
  else if(t.id==='aiclr'){if(AI.ctrl)AI.ctrl.abort();if(AI.q)delete AI.h[AI.q.id];AI.busy=false;aiRender()}
- else if(t.dataset.aic)aiAsk(t.dataset.aic)});
+ else if(t.dataset.aic)aiAsk(t.dataset.aic)
+ else if(t.id==='aicfg'){AI.cfg=!AI.cfg||!aiKey();aiRender()}
+ else if(t.id==='aikeysave'){const v=($('#aikey').value||'').trim();if(!/^sk-ant-/.test(v)){const i=$('#aikey');i.setCustomValidity('A chave deve começar com sk-ant-');i.reportValidity();setTimeout(()=>i.setCustomValidity(''),2500);return}try{localStorage.setItem(AIKEY,v)}catch(e){}AI.cfg=false;aiRender();setTimeout(()=>$('#aiq').focus(),50)}
+ else if(t.id==='aikeydel'){try{localStorage.removeItem(AIKEY)}catch(e){}AI.cfg=false;aiRender()}
+ else if(t.id==='aikeyback'){AI.cfg=false;aiRender()}});
 
 /* ---------- lei seca ---------- */
 let LC=[];const LD={};
