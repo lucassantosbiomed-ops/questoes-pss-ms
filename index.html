@@ -186,6 +186,8 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 #evc{margin-top:10px}#evc svg{width:100%;height:auto;display:block;overflow:visible}
 .evleg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}.evleg i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;border-radius:2px}
 .evk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}.evk div{background:var(--soft);border-radius:12px;padding:10px 12px}.evk b{display:block;font-size:22px}.evk span{font-size:13px;color:var(--mute)}
+.art p.qsub{text-decoration:underline;text-decoration-color:#c0392b;text-decoration-thickness:2px;text-underline-offset:4px;background:light-dark(#fdecea,#3b1d1a);border-radius:6px;padding:3px 8px;margin-left:-8px;margin-right:-8px}
+.qsubnote{font-size:13px;color:#c0392b;font-weight:700;margin:2px 0 6px}
 </style>
 </head>
 <body>
@@ -536,6 +538,19 @@ function imp(txt){try{const o=JSON.parse(txt);if(!o||o.app!=='pss406'||!o.hist||
 
 
 
+
+/* ---------- trecho da lei que responde à questão ---------- */
+const SW=new Set('para pela pelo pelos pelas como mais entre sobre quando desde sendo sera serao deve devem devera poderao podera pode podem caso outro outra outros outras cada qualquer tambem ainda apenas sempre todo toda todos todas seus suas este esta estes estas esse essa esses essas aquele aquela isso isto aquilo artigo inciso incisos paragrafo questao alternativa alternativas correta corretas correto incorreta incorretas errada erradas certo errado assinale afirmativa afirmativas afirmacao conforme acordo termos forma modo caso casos onde qual quais cujo cuja mesmo mesma menos muito pouco ser estar tera terao forem fora sido sera nao sim lei leis dispoe dispositivo previsto prevista previstas previstos exceto salvo item itens alinea gabarito comentario literal texto'.split(' '));
+const tok=t=>{const o=new Set();for(const w of nrm(String(t).replace(/<[^>]+>/g,' ')).split(/[^a-z0-9]+/))if(w.length>=4&&!SW.has(w)&&!/^\d+$/.test(w))o.add(w.slice(0,7));return o};
+function trechoQ(a,q,tp){if(!q)return new Set();
+ const L=lab(q),ci=q.p.indexOf(q.c),cl=(q.x||'').split('\n').find(l=>/\[CORRETA/.test(l))||'';
+ const W=new Map();const add=(t,w)=>{for(const k of tok(t))W.set(k,Math.max(W.get(k)||0,w))};
+ add(q.e,1);add(q.o[q.c],2.2);add(cl,1.6);
+ const sc=a.p.map(p=>{const T=tok(p[1].replace(/<span class="nt">.*?<\/span>/g,''));if(!T.size)return 0;let v=0,n=0;for(const k of T)if(W.has(k)){v+=W.get(k);n++}return (n<2&&!(T.size<=3&&n===1&&v>=2))?0:v/Math.sqrt(T.size+3)});
+ const mx=Math.max(0,...sc);const out=new Set();if(tp>=0)out.add(tp);
+ if(mx>=1.2)sc.map((v,i)=>[v,i]).filter(([v])=>v>=mx*.6).sort((x,y)=>y[0]-x[0]).slice(0,4).forEach(([,i])=>out.add(i));
+ return out}
+
 /* ---------- evolução do desempenho ---------- */
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function evAdd(d,ok,t=Date.now()){S.ev=S.ev||{};const e=S.ev[dk(t)]=S.ev[dk(t)]||{};const a=e[d]=e[d]||[0,0];a[0]++;if(ok)a[1]++}
@@ -680,7 +695,7 @@ const nrm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCa
 function subNome(sub){if(!sub)return'';return sub.split(',').map(x=>x==='pu'?'parágrafo único':x[0]==='§'?`§ ${x.slice(1)}º`:x).join(', ')}
 function artNome(n){const[b,k]=String(n).split('~');const m=b.match(/^(\d+)(-.+)?$/);const num=m?(+m[1]<10?m[1]+'º':m[1])+(m[2]||''):b;return'Art. '+num+(k?` (${k}ª ocorrência)`:'')}
 function lxNome(c){const[lid,r]=c.split(':'),[n,sub]=(r||'').split('|'),l=LCK()[lid];return artNome(n)+(sub?', '+subNome(sub):'')+(l?` · ${l.s}`:'')}
-const btnLei=q=>{const L=(q.lx||[]).filter(c=>LCK()[c.split(':')[0]]);if(!L.length)return'';return`<div class="res">${L.map(c=>`<button class="btn s" data-lx="${esc(c)}">Lei seca: ${esc(lxNome(c))}</button>`).join('')}</div>`};
+const btnLei=q=>{const L=(q.lx||[]).filter(c=>LCK()[c.split(':')[0]]);if(!L.length)return'';return`<div class="res">${L.map(c=>`<button class="btn s" data-lx="${esc(c)}" data-lxid="${esc(q.id)}">Lei seca: ${esc(lxNome(c))}</button>`).join('')}</div>`};
 function calor(lid){const A={},Sb={};for(const q of Q)for(const c of q.lx||[]){if(!c.startsWith(lid+':'))continue;const[n,sub]=c.slice(lid.length+1).split('|');A[n]=(A[n]||0)+1;if(sub){Sb[n]=Sb[n]||{};Sb[n][sub]=(Sb[n][sub]||0)+1}}
  const v=Object.values(A).sort((a,b)=>b-a),cut=p=>v.length?v[Math.min(v.length-1,Math.floor(v.length*p))]:1e9;const t2=Math.max(3,cut(.15)),t1=Math.max(2,cut(.4));
  const tier=n=>(A[n]||0)>=t2?2:(A[n]||0)>=t1?1:0;return{A,Sb,tier}}
@@ -704,14 +719,15 @@ async function rLei(lid,ref){const el=$('#lsx');
  const [an,sub]=(ref||'').split('|');
  const top=Object.entries(H.A).filter(([n])=>d.a.some(a=>a.n===n)).sort((a,b)=>b[1]-a[1]).slice(0,10);
  const toc=(d.toc||[]).map(([lv,t,i])=>`<a href="#" class="l${Math.max(1,lv)}" data-ja="${esc(d.a[i].n)}">${esc(t)}</a>`).join('');
- const arts=d.a.map(a=>{const tp=a.n===an?alvoP(a,sub):-1,tr=H.tier(a.n),hot={};for(const[sb,k]of Object.entries(H.Sb[a.n]||{}))if(k>=3){const i=alvoP(a,sb);if(i>=0)hot[i]=(hot[i]||0)+k}
-  return (a.h||[]).map(h=>`<div class="lh">${esc(h)}</div>`).join('')+`<div class="art${tr?' t'+tr:''}" id="a-${esc(a.n)}" data-tier="${tr}" data-t="${esc(nrm(a.p.map(p=>p[1].replace(/<[^>]+>/g,'')).join(' ')))}">${a.p.map((p,i)=>`<p class="k-${p[0]}${i===tp?' alvo':''}${hot[i]?' quente':''}">${i===0?p[1].replace(/^(Art\.?\s*[\d\.]+\s*[º°o]?(?:\s*[-–]\s*[A-Z]{1,2})?[\.\s]?)/,'<b class="an">$1</b>')+(tr?`<span class="cai c${tr}">${tr===2?'cai muito':'cai'} · ${H.A[a.n]} quest.</span>`:''):p[1]}${hot[i]?`<span class="qx">×${hot[i]}</span>`:''}</p>`).join('')}${cnt[a.n]?`<div class="aq"><button class="btn s" data-lxq="${esc(lid+':'+a.n)}">Ver ${cnt[a.n]} questão(ões) deste artigo</button></div>`:''}</div>`}).join('');
+ const qq=S.lxq&&S.lxq.c===lid+':'+(ref||'')?QI[S.lxq.id]:null;let qsubN=0;
+ const arts=d.a.map(a=>{const tp=a.n===an?alvoP(a,sub):-1,qs=a.n===an&&qq?trechoQ(a,qq,tp):new Set();qsubN+=qs.size;tr=H.tier(a.n),hot={};for(const[sb,k]of Object.entries(H.Sb[a.n]||{}))if(k>=3){const i=alvoP(a,sb);if(i>=0)hot[i]=(hot[i]||0)+k}
+  return (a.h||[]).map(h=>`<div class="lh">${esc(h)}</div>`).join('')+`<div class="art${tr?' t'+tr:''}" id="a-${esc(a.n)}" data-tier="${tr}" data-t="${esc(nrm(a.p.map(p=>p[1].replace(/<[^>]+>/g,'')).join(' ')))}">${a.p.map((p,i)=>`${qs.size&&i===Math.min(...qs)?'<div class="qsubnote">Sublinhado: trecho da lei que responde à questão</div>':''}<p class="k-${p[0]}${i===tp&&!qs.size?' alvo':''}${qs.has(i)?' qsub':''}${hot[i]?' quente':''}">${i===0?p[1].replace(/^(Art\.?\s*[\d\.]+\s*[º°o]?(?:\s*[-–]\s*[A-Z]{1,2})?[\.\s]?)/,'<b class="an">$1</b>')+(tr?`<span class="cai c${tr}">${tr===2?'cai muito':'cai'} · ${H.A[a.n]} quest.</span>`:''):p[1]}${hot[i]?`<span class="qx">×${hot[i]}</span>`:''}</p>`).join('')}${cnt[a.n]?`<div class="aq"><button class="btn s" data-lxq="${esc(lid+':'+a.n)}">Ver ${cnt[a.n]} questão(ões) deste artigo</button></div>`:''}</div>`}).join('');
  el.innerHTML=back+`<div class="ls-law" style="--lt:${S.back?'64px':'0px'}"><a href="#lei" class="muted">Lei seca</a><h2>${esc(l.t)}</h2>${l.o?`<div class="ls-obs">${esc(l.o)}</div>`:''}
  <div class="ls-tools"><input id="lsq" type="search" placeholder="Buscar no texto ou digite o número do artigo (ex.: 37)" aria-label="Buscar na lei"><label><input type="checkbox" id="lscai" ${S.lsCai?'checked':''}> Só o que mais cai</label><span class="muted" id="lsn"></span></div>
  ${top.length?`<p class="muted" style="margin:12px 0 0">Mais cobrados nesta lei, pelas questões do banco. Trechos em <span style="background:light-dark(#fff1b8,#4a3d0a);padding:0 4px;border-radius:4px">amarelo</span> são parágrafos e incisos citados em 3 ou mais questões (×N = nº de questões).</p><div class="ls-top">${top.map(([n,k])=>`<a href="#" data-ja="${esc(n)}">${esc(artNome(n))} <b>${k}</b></a>`).join('')}</div>`:''}
  ${toc?`<details class="ls-toc"><summary>Sumário</summary>${toc}</details>`:''}<div id="lsa">${arts}</div></div>`;
  if(S.lsCai)lsBusca('');
- if(an){const t=document.getElementById('a-'+an);if(t){t.hidden=false;t.scrollIntoView({block:'start'});t.classList.add('hl');const p=t.querySelector('p.alvo');if(p)p.scrollIntoView({block:'center'});setTimeout(()=>t.classList.remove('hl'),5000)}}else window.scrollTo(0,0)}
+ if(an){const t=document.getElementById('a-'+an);if(t){t.hidden=false;t.scrollIntoView({block:'start'});t.classList.add('hl');const p=t.querySelector('p.qsub')||t.querySelector('p.alvo');if(p)p.scrollIntoView({block:'center'});setTimeout(()=>t.classList.remove('hl'),5000)}}else window.scrollTo(0,0)}
 function lsBusca(v){const all=document.querySelectorAll('#lsa .art,#lsa .lh'),n=$('#lsn');const t=nrm(v.trim());const so=!!S.lsCai;
  if(so&&!t){let k=0;all.forEach(x=>{if(x.classList.contains('lh')){x.hidden=true;return}const ok=+x.dataset.tier>0;x.hidden=!ok;if(ok)k++});n.textContent=k+' artigo(s) que mais caem';return}
  const m=t.match(/^(?:art\.?\s*)?(\d+(?:-[a-z]{1,2})?)$/i);
@@ -738,7 +754,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='ink-undo'&&curQ){const d=INK.S[curQ.id];if(d)d.s.pop();inkSave();return rQ()}
  if(t.id==='ink-clr'&&curQ){delete INK.S[curQ.id];inkSave();return rQ()}
  if(t.dataset.cut!=null&&curQ){const o=+t.dataset.cut,c=INK.C[curQ.id]||[];INK.C[curQ.id]=c.includes(o)?c.filter(x=>x!==o):[...c,o];if(!INK.C[curQ.id].length)delete INK.C[curQ.id];inkSave();return rQ()}
- if(t.dataset.lx){const[lid,r]=t.dataset.lx.split(':');S.back=(location.hash||'#questoes').split('/')[0];save();location.hash=`#lei/${encodeURIComponent(lid)}/${encodeURIComponent(r)}`;return}
+ if(t.dataset.lx){const[lid,r]=t.dataset.lx.split(':');S.lxq=t.dataset.lxid?{id:t.dataset.lxid,c:t.dataset.lx}:null;S.back=(location.hash||'#questoes').split('/')[0];save();location.hash=`#lei/${encodeURIComponent(lid)}/${encodeURIComponent(r)}`;return}
  if(t.dataset.lxq){S.F={d:'',k:'',a:'',n:'',s:'',t:'',x:t.dataset.lxq,o:S.F.o||'alt'};S.pos=0;sel=null;keep=null;S.back=null;save();location.hash='#questoes';return}
  if(t.id==='limpax'){delete S.F.x;S.pos=0;keep=null;save();fillSel();return rQ()}
  if(t.dataset.ed){if(t.dataset.vazio)return;return treinarTopico(t.dataset.ed)}
