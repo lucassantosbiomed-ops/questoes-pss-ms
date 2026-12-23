@@ -547,9 +547,23 @@ let inkRT=null;window.addEventListener('resize',()=>{clearTimeout(inkRT);inkRT=s
 
 /* ---------- tirar dúvida com o Claude ---------- */
 const AI={fn:null,h:{},q:null,busy:false,ctrl:null,inClaude:!!(window.claude&&window.claude.use),cfg:false};
-const AIKEY='pssApiKey',AIMODEL='claude-sonnet-5-5';
-const aiKey=()=>{try{return localStorage.getItem(AIKEY)||''}catch(e){return''}};
-const btnAI=()=>(AI.fn||!AI.inClaude)?`<div class="res"><button class="btn p" id="ai-open">Tirar dúvida com o Claude</button></div>`:'';
+const AIKEY='pssApiKey',GKEY='pssGeminiKey',AIMODEL='claude-sonnet-5-5',GMODELS=['gemini-3.5-flash','gemini-2.5-flash'];
+const lsg=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lss=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+const aiProv=()=>lsg('pssAiProv')||'gemini';
+const aiKey=()=>lsg(aiProv()==='gemini'?GKEY:AIKEY);
+const aiNome=()=>AI.inClaude?'o Claude':aiProv()==='gemini'?'a IA (Gemini)':'o Claude';
+async function gemFn(msgs,o={}){const key=lsg(GKEY);if(!key)throw{code:'no_key'};
+ const body=JSON.stringify({contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{maxOutputTokens:2500}});
+ let r,last;for(const md of GMODELS){r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${md}:streamGenerateContent?alt=sse`,{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body});if(r.status!==404)break;last=r}
+ if(!r.ok){let m='';try{const j=await r.json();m=(j.error&&j.error.message)||''}catch(e){}throw{code:r.status===400&&/API key/i.test(m)||r.status===403?'bad_key':r.status===429?'rate_limited':'api',message:m,status:r.status}}
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
+ for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+  while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith('data:'))continue;let ev;try{ev=JSON.parse(ln.slice(5))}catch(e){continue}
+   const parts=(((ev.candidates||[])[0]||{}).content||{}).parts||[];const d=parts.filter(p=>!p.thought&&p.text).map(p=>p.text).join('');if(d){text+=d;o.onText&&o.onText({text,delta:d})}
+   if(ev.error)throw{code:'api',message:ev.error.message||'',text}}}
+ if(!text)throw{code:'api',message:'A IA não devolveu texto (pode ter sido bloqueado pelo filtro do Google).'};
+ return{text,truncated:false}}
+const btnAI=()=>(AI.fn||!AI.inClaude)?`<div class="res"><button class="btn p" id="ai-open">Tirar dúvida com ${AI.inClaude?'o Claude':'a IA'}</button></div>`:'';
 async function apiFn(msgs,o={}){const key=aiKey();if(!key)throw{code:'no_key'};
  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:AIMODEL,max_tokens:2000,stream:true,messages:msgs})});
  if(!r.ok){let m='';try{const j=await r.json();m=(j.error&&j.error.message)||''}catch(e){}throw{code:r.status===401?'bad_key':r.status===429?'rate_limited':/credit|balance|billing/i.test(m)?'no_credit':'api',message:m,status:r.status}}
@@ -559,12 +573,14 @@ async function apiFn(msgs,o={}){const key=aiKey();if(!key)throw{code:'no_key'};
    if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;o.onText&&o.onText({text,delta:ev.delta.text})}
    else if(ev.type==='error')throw{code:'api',message:(ev.error&&ev.error.message)||'',text}}}
  return{text,truncated:false}}
-const aiFn=()=>AI.fn||(!AI.inClaude&&aiKey()?apiFn:null);
-function aiSetup(){const m=$('#aim'),k=aiKey();$('#aichips').innerHTML='';
- m.innerHTML=`<div class="aicfg"><b>Usar o Claude neste site</b><br>Cole a sua chave da API da Anthropic. Ela fica salva <b>só neste aparelho</b> (não vai para o GitHub nem para o backup). Crie a chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> e, se quiser, defina um limite de gasto mensal lá.
- <input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-..." aria-label="Chave da API" value="">
- <div class="row"><button class="btn p" id="aikeysave" type="button">Salvar chave</button>${k?'<button class="btn" id="aikeydel" type="button">Remover chave</button>':''}${k?'<button class="btn" id="aikeyback" type="button">Voltar à conversa</button>':''}</div>
- ${k?'<p class="muted" style="margin:8px 0 0">Já existe uma chave salva neste aparelho (terminada em '+esc(k.slice(-4))+').</p>':''}</div>`;$('#aisend').disabled=true}
+const aiFn=()=>AI.fn||(!AI.inClaude&&aiKey()?(aiProv()==='gemini'?gemFn:apiFn):null);
+function aiSetup(){const m=$('#aim'),pv=aiProv(),k=aiKey(),g=pv==='gemini';$('#aichips').innerHTML='';
+ m.innerHTML=`<div class="aicfg"><b>Escolha a IA</b><div class="row" style="margin:8px 0"><button class="btn${g?' p':''}" type="button" data-aipv="gemini">Gemini (grátis)</button><button class="btn${g?'':' p'}" type="button" data-aipv="claude">Claude (pago por uso)</button></div>
+ ${g?`<b>Gemini, do Google: grátis</b><br>1. Entre em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> com sua conta Google.<br>2. Toque em <b>Create API key</b> e copie a chave (começa com AIza).<br>3. Cole aqui embaixo. Não precisa cartão. Há limite de perguntas por dia e, na versão grátis, o Google pode usar os textos para melhorar o serviço.`
+ :`<b>Claude, da Anthropic: pago por uso</b><br>Crie a chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (precisa de crédito) e, se quiser, defina um limite de gasto mensal.`}
+ <input id="aikey" type="password" autocomplete="off" placeholder="${g?'AIza...':'sk-ant-...'}" aria-label="Chave da API" value="">
+ <div class="row"><button class="btn p" id="aikeysave" type="button">Salvar chave</button>${k?'<button class="btn" id="aikeydel" type="button">Remover chave</button><button class="btn" id="aikeyback" type="button">Voltar à conversa</button>':''}</div>
+ <p class="muted" style="margin:8px 0 0">A chave fica salva <b>só neste aparelho</b> (não vai para o GitHub nem para o backup).${k?' Já existe uma chave salva (terminada em '+esc(k.slice(-4))+').':''}</p></div>`;$('#aisend').disabled=true}
 (async()=>{try{if(!(window.claude&&window.claude.use))return;const f=await window.claude.use('sample');if(f){AI.fn=f;if(curQ&&$('.fb')&&!$('#ai-open'))rQ()}}catch(e){}})();
 const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
 function mdSafe(t){let e=esc(t);e=e.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'• ');return e.replace(/\n/g,'<br>')}
@@ -595,7 +611,7 @@ async function aiAsk(txt){txt=String(txt||'').trim();const fn=aiFn();if(!txt||AI
  const msgs=h.filter(x=>x!==ans&&!x.err).map(x=>({role:x.role,content:x.content}));AI.ctrl=new AbortController();
  const last=()=>$('#aim').lastElementChild;
  try{const r=await fn(msgs,{cache:false,signal:AI.ctrl.signal,onText:({text})=>{ans.content=text;const el=last();if(el){el.innerHTML=mdSafe(text);$('#aim').scrollTop=$('#aim').scrollHeight}}});ans.content=r.text||ans.content}
- catch(e){if(e&&e.code==='bad_key'){ans.content='A chave da API foi recusada. Toque em ⚙ e confira a chave.'}else if(e&&e.code==='no_credit'){ans.content='A conta da API está sem crédito. Adicione saldo em console.anthropic.com (Billing).'}else if(e&&e.code==='api'&&!e.text){ans.content='A API respondeu com erro'+(e.status?' ('+e.status+')':'')+'. '+(e.message||'Tente de novo.')}else if(e&&e.code==='not_granted'){ans.content='O acesso ao Claude não foi liberado nesta página. Para usar, aceite o pedido de permissão quando ele aparecer.'}else if(e&&e.code==='rate_limited'){ans.content='Muitas perguntas seguidas. Espere um pouco e tente de novo.'}else if(e&&e.name==='AbortError'){ans.content=ans.content||'(resposta interrompida)'}else{ans.content=(e&&e.text)||'Não consegui responder agora. Tente de novo em instantes.'}ans.err=!(e&&e.text)}
+ catch(e){if(e&&e.code==='bad_key'){ans.content='A chave foi recusada. Toque em ⚙ e confira a chave.'}else if(e&&e.code==='no_credit'){ans.content='A conta da API está sem crédito. Adicione saldo em console.anthropic.com (Billing).'}else if(e&&e.code==='api'&&!e.text){ans.content='A API respondeu com erro'+(e.status?' ('+e.status+')':'')+'. '+(e.message||'Tente de novo.')}else if(e&&e.code==='not_granted'){ans.content='O acesso ao Claude não foi liberado nesta página. Para usar, aceite o pedido de permissão quando ele aparecer.'}else if(e&&e.code==='rate_limited'){ans.content=!AI.inClaude&&aiProv()==='gemini'?'Limite gratuito do Gemini atingido. Espere um minuto (ou até amanhã, se for o limite diário) e tente de novo.':'Muitas perguntas seguidas. Espere um pouco e tente de novo.'}else if(e&&e.name==='AbortError'){ans.content=ans.content||'(resposta interrompida)'}else{ans.content=(e&&e.text)||'Não consegui responder agora. Tente de novo em instantes.'}ans.err=!(e&&e.text)}
  AI.busy=false;AI.ctrl=null;aiRender()}
 function aiAbrir(){if(!curQ)return;AI.q=curQ;$('#ait').textContent='Dúvida: '+(curQ.a||curQ.k||'questão').slice(0,60);$('#ai').hidden=false;aiRender();setTimeout(()=>$('#aiq').focus(),50)}
 document.addEventListener('submit',e=>{if(e.target.id!=='aif')return;e.preventDefault();const t=$('#aiq');const v=t.value;t.value='';aiAsk(v)});
@@ -606,8 +622,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.id==='aiclr'){if(AI.ctrl)AI.ctrl.abort();if(AI.q)delete AI.h[AI.q.id];AI.busy=false;aiRender()}
  else if(t.dataset.aic)aiAsk(t.dataset.aic)
  else if(t.id==='aicfg'){AI.cfg=!AI.cfg||!aiKey();aiRender()}
- else if(t.id==='aikeysave'){const v=($('#aikey').value||'').trim();if(!/^sk-ant-/.test(v)){const i=$('#aikey');i.setCustomValidity('A chave deve começar com sk-ant-');i.reportValidity();setTimeout(()=>i.setCustomValidity(''),2500);return}try{localStorage.setItem(AIKEY,v)}catch(e){}AI.cfg=false;aiRender();setTimeout(()=>$('#aiq').focus(),50)}
- else if(t.id==='aikeydel'){try{localStorage.removeItem(AIKEY)}catch(e){}AI.cfg=false;aiRender()}
+ else if(t.dataset.aipv){lss('pssAiProv',t.dataset.aipv);AI.cfg=true;aiSetup()}
+ else if(t.id==='aikeysave'){const v=($('#aikey').value||'').trim(),g=aiProv()==='gemini',re=g?/^AIza[\w-]{20,}$/:/^sk-ant-/;if(!re.test(v)){const i=$('#aikey');i.setCustomValidity(g?'A chave do Gemini começa com AIza':'A chave deve começar com sk-ant-');i.reportValidity();setTimeout(()=>i.setCustomValidity(''),2500);return}lss(g?GKEY:AIKEY,v);AI.cfg=false;aiRender();setTimeout(()=>$('#aiq').focus(),50)}
+ else if(t.id==='aikeydel'){lss(aiProv()==='gemini'?GKEY:AIKEY,'');AI.cfg=false;aiRender()}
  else if(t.id==='aikeyback'){AI.cfg=false;aiRender()}});
 
 /* ---------- lei seca ---------- */
