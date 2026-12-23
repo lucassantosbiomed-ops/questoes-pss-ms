@@ -549,7 +549,7 @@ let inkRT=null;window.addEventListener('resize',()=>{clearTimeout(inkRT);inkRT=s
 const AI={fn:null,h:{},q:null,busy:false,ctrl:null,inClaude:!!(window.claude&&window.claude.use),cfg:false};
 const AIKEY='pssApiKey',GKEY='pssGeminiKey',AIMODEL='claude-sonnet-5-5',GMODELS=['gemini-3.5-flash','gemini-2.5-flash'];
 const lsg=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lss=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
-const aiProv=()=>lsg('pssAiProv')||'gemini';
+const aiProv=()=>'gemini';
 const aiKey=()=>lsg(aiProv()==='gemini'?GKEY:AIKEY);
 const aiNome=()=>AI.inClaude?'o Claude':aiProv()==='gemini'?'a IA (Gemini)':'o Claude';
 async function gemFn(msgs,o={}){const key=lsg(GKEY);if(!key)throw{code:'no_key'};
@@ -575,9 +575,7 @@ async function apiFn(msgs,o={}){const key=aiKey();if(!key)throw{code:'no_key'};
  return{text,truncated:false}}
 const aiFn=()=>AI.fn||(!AI.inClaude&&aiKey()?(aiProv()==='gemini'?gemFn:apiFn):null);
 function aiSetup(){const m=$('#aim'),pv=aiProv(),k=aiKey(),g=pv==='gemini';$('#aichips').innerHTML='';
- m.innerHTML=`<div class="aicfg"><b>Escolha a IA</b><div class="row" style="margin:8px 0"><button class="btn${g?' p':''}" type="button" data-aipv="gemini">Gemini (grátis)</button><button class="btn${g?'':' p'}" type="button" data-aipv="claude">Claude (pago por uso)</button></div>
- ${g?`<b>Gemini, do Google: grátis</b><br>1. Entre em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> com sua conta Google.<br>2. Toque em <b>Create API key</b> e copie a chave (começa com AIza).<br>3. Cole aqui embaixo. Não precisa cartão. Há limite de perguntas por dia e, na versão grátis, o Google pode usar os textos para melhorar o serviço.`
- :`<b>Claude, da Anthropic: pago por uso</b><br>Crie a chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (precisa de crédito) e, se quiser, defina um limite de gasto mensal.`}
+ m.innerHTML=`<div class="aicfg"><b>Tirar dúvida com IA grátis</b><br>${g?`<b>Gemini, do Google: grátis</b><br>1. Entre em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> com sua conta Google.<br>2. Toque em <b>Create API key</b> e copie a chave (começa com AIza).<br>3. Cole aqui embaixo. Não precisa cartão. Há limite de perguntas por dia e, na versão grátis, o Google pode usar os textos para melhorar o serviço.`:''}
  <input id="aikey" type="password" autocomplete="off" placeholder="${g?'AIza...':'sk-ant-...'}" aria-label="Chave da API" value="">
  <div class="row"><button class="btn p" id="aikeysave" type="button">Salvar chave</button>${k?'<button class="btn" id="aikeydel" type="button">Remover chave</button><button class="btn" id="aikeyback" type="button">Voltar à conversa</button>':''}</div>
  <p class="muted" style="margin:8px 0 0">A chave fica salva <b>só neste aparelho</b> (não vai para o GitHub nem para o backup).${k?' Já existe uma chave salva (terminada em '+esc(k.slice(-4))+').':''}</p></div>`;$('#aisend').disabled=true}
