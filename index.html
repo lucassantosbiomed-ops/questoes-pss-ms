@@ -162,6 +162,22 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 .optw.riscada .opt>span:last-child{text-decoration:line-through;opacity:.45}
 .optw.riscada .bub{opacity:.45}
 .optw.riscada .cut{color:var(--g2)}
+#ai{position:fixed;right:16px;bottom:16px;width:min(440px,calc(100vw - 32px));height:min(640px,calc(100vh - 32px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;z-index:50}
+#ai[hidden]{display:none}
+#ai header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+#ai header b{flex:1;font-size:16px}
+#ai header button{min-height:40px;min-width:40px;border:none;background:none;color:var(--ink);font-size:22px;cursor:pointer;border-radius:10px}
+#aim{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.am{padding:9px 12px;border-radius:12px;max-width:92%;line-height:1.5;font-size:15px;white-space:normal;word-wrap:break-word}
+.am.u{align-self:flex-end;background:var(--g2);color:#fff}
+.am.a{align-self:flex-start;background:var(--soft)}
+.am.er{background:#fde8e8;color:#8a1c1c}
+#aichips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+#aichips button{min-height:36px;padding:4px 10px;font-size:13px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+#aif{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+#aif textarea{flex:1;resize:none;min-height:44px;max-height:120px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#aif button{min-height:44px}
+@media (max-width:600px){#ai{right:0;bottom:0;width:100vw;height:85vh;border-radius:16px 16px 0 0}}
 </style>
 </head>
 <body>
@@ -221,6 +237,9 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 <section id="v-resumos" hidden><div id="res"></div></section>
 
 <section id="v-lei" hidden><div id="lsx"></div></section>
+<div id="ai" hidden role="dialog" aria-label="Tirar dúvida com o Claude"><header><b id="ait">Dúvida sobre a questão</b><button id="aiclr" title="Nova conversa" aria-label="Nova conversa">↺</button><button id="aix" title="Fechar" aria-label="Fechar">×</button></header>
+<div id="aim" aria-live="polite"></div><div id="aichips"></div>
+<form id="aif"><textarea id="aiq" rows="1" placeholder="Pergunte sua dúvida..." aria-label="Sua pergunta"></textarea><button class="btn p" id="aisend" type="submit">Enviar</button></form></div>
 
 <section id="v-backup" hidden>
  <h2>Backup do seu desempenho</h2>
@@ -309,7 +328,7 @@ function rQ(){
  const gl=lab(q)[q.p.indexOf(q.c)],ok=a===q.c;
  card.innerHTML=chips(q).replace('</div>',`${h.length?`<span>· respondida ${h.length}x, ${h.reduce((s,v)=>s+v,0)} acerto(s)</span>`:''}</div>`)+`
  ${inkbar}<div class="qwrap" id="qwrap"><p class="enun">${esc(q.e)}</p><div role="group" aria-label="Alternativas">${ops}</div><canvas id="ink" aria-hidden="true"></canvas></div>
- ${done?`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Você acertou.':'Você errou.'} Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,ok)}${btnLei(q)}</div>`:''}
+ ${done?`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Você acertou.':'Você errou.'} Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,ok)}${btnLei(q)}${btnAI()}</div>`:''}
  <div class="acts"><button class="btn" id="prev" ${S.pos?'':'disabled'}>Anterior</button>${done?'':`<button class="btn p" id="resp" ${sel==null?'disabled':''}>Responder</button>`}<button class="btn" id="flag">${S.flag[q.id]?'Desmarcar revisão':'Marcar para revisão'}</button><span class="sp"></span><button class="btn" id="next" ${S.pos<L.length-1?'':'disabled'}>Próxima</button></div>`;
  card.classList.toggle('inking',INK.on);inkSetup(q);
 }
@@ -521,6 +540,51 @@ function inkSetup(q){const w=$('#qwrap'),cv=$('#ink');if(!w||!cv)return;const r=
  cv.onpointermove=e=>{if(!cur)return;e.preventDefault();const d=INK.S[q.id],kk=r.width/d.w,[x,y]=pt(e);cur.p.push([+(x/kk).toFixed(1),+(y/kk).toFixed(1)]);draw()};
  cv.onpointerup=cv.onpointercancel=()=>{if(!cur)return;cur=null;inkSave();const u=$('#ink-undo');if(u)u.disabled=false;if(!$('#ink-clr')){const b=document.createElement('button');b.className='btn s';b.id='ink-clr';b.textContent='Apagar rabiscos';$('.inkbar').appendChild(b)}}}
 let inkRT=null;window.addEventListener('resize',()=>{clearTimeout(inkRT);inkRT=setTimeout(()=>{if(curQ&&$('#qwrap'))inkSetup(curQ)},150)});
+
+
+/* ---------- tirar dúvida com o Claude ---------- */
+const AI={fn:null,h:{},q:null,busy:false,ctrl:null};
+const btnAI=()=>AI.fn?`<div class="res"><button class="btn p" id="ai-open">Tirar dúvida com o Claude</button></div>`:'';
+(async()=>{try{if(!(window.claude&&window.claude.use))return;const f=await window.claude.use('sample');if(f){AI.fn=f;if(curQ&&$('.fb')&&!$('#ai-open'))rQ()}}catch(e){}})();
+const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+function mdSafe(t){let e=esc(t);e=e.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-*]\s+/gm,'• ');return e.replace(/\n/g,'<br>')}
+async function aiContexto(q){const L=lab(q),a=S.ans?.[q.id];
+ const alts=q.p.map((oi,i)=>`${L[i]}) ${q.o[oi]}`).join('\n');const cor=L[q.p.indexOf(q.c)];const sua=a!=null&&q.p.indexOf(a)>=0?L[q.p.indexOf(a)]:'(não respondeu)';
+ let lei='';try{for(const c of (q.lx||[]).slice(0,2)){const[lid,r]=c.split(':'),n=(r||'').split('|')[0];if(!LD[lid])LD[lid]=await getJ('lei/'+lid+'.json');const art=LD[lid].a.find(x=>x.n===n);if(art)lei+=`\n[${lxNome(c)}]\n`+art.p.map(p=>strip(p[1])).join('\n').slice(0,3500)}}catch(e){}
+ return `Você é um professor particular ajudando Lucas a estudar para o Processo Seletivo Simplificado do Ministério da Saúde (Edital 1/2026 SAA/MS, cargo 406 Gestor, banca Instituto Avalia, de perfil parecido com a AOCP; prova em 17/01/2027).
+Responda em português do Brasil, de forma objetiva e didática, em parágrafos curtos ou poucos tópicos. Cite o artigo da lei quando houver. Aponte a pegadinha da banca quando existir. Não use travessão longo; use hífen simples. Se não tiver certeza de algo (por exemplo, uma alteração legal recente), diga isso claramente em vez de inventar.
+
+QUESTÃO (${q.org||''}; disciplina: ${(D.find(d=>d.k===q.d)||{}).n||q.d}; assunto: ${q.a||q.k||''})
+${q.e}
+
+ALTERNATIVAS
+${alts}
+
+Gabarito: ${cor}. Lucas marcou: ${sua}.
+
+COMENTÁRIO DA PLATAFORMA
+${strip(q.x||'').slice(0,4000)}
+${lei?`\nLEI SECA RELACIONADA (texto oficial)${lei}`:''}`}
+function aiRender(){const m=$('#aim'),h=AI.h[AI.q.id]||[];m.innerHTML=h.length?'':`<div class="am a">Pergunte o que quiser sobre esta questão: por que uma alternativa está errada, um macete, um exemplo do dia a dia ou questões parecidas para treinar.</div>`;
+ for(const x of h){const d=document.createElement('div');d.className='am '+(x.role==='user'?'u':x.err?'a er':'a');if(x.role==='user')d.textContent=x.show||x.content;else d.innerHTML=mdSafe(x.content||'...');m.appendChild(d)}m.scrollTop=m.scrollHeight;
+ const ch=['Por que a minha resposta está errada?','Explique como se eu fosse uma criança','Me dê um macete para não errar mais','Crie 3 questões parecidas, estilo Avalia, com gabarito no final'];
+ $('#aichips').innerHTML=h.length?'':ch.map(c=>`<button type="button" data-aic="${esc(c)}">${esc(c)}</button>`).join('');$('#aisend').disabled=AI.busy}
+async function aiAsk(txt){txt=String(txt||'').trim();if(!txt||AI.busy||!AI.fn||!AI.q)return;const q=AI.q,h=AI.h[q.id]=AI.h[q.id]||[];
+ const first=!h.some(x=>x.role==='user');const content=first?(await aiContexto(q))+'\n\nPERGUNTA DO LUCAS: '+txt:txt;
+ h.push({role:'user',content,show:txt});const ans={role:'assistant',content:''};h.push(ans);AI.busy=true;aiRender();
+ const msgs=h.filter(x=>x!==ans&&!x.err).map(x=>({role:x.role,content:x.content}));AI.ctrl=new AbortController();
+ const last=()=>$('#aim').lastElementChild;
+ try{const r=await AI.fn(msgs,{cache:false,signal:AI.ctrl.signal,onText:({text})=>{ans.content=text;const el=last();if(el){el.innerHTML=mdSafe(text);$('#aim').scrollTop=$('#aim').scrollHeight}}});ans.content=r.text||ans.content}
+ catch(e){if(e&&e.code==='not_granted'){ans.content='O acesso ao Claude não foi liberado nesta página. Para usar, aceite o pedido de permissão quando ele aparecer.'}else if(e&&e.code==='rate_limited'){ans.content='Muitas perguntas seguidas. Espere um pouco e tente de novo.'}else if(e&&e.name==='AbortError'){ans.content=ans.content||'(resposta interrompida)'}else{ans.content=(e&&e.text)||'Não consegui responder agora. Tente de novo em instantes.'}ans.err=!(e&&e.text)}
+ AI.busy=false;AI.ctrl=null;aiRender()}
+function aiAbrir(){if(!curQ)return;AI.q=curQ;$('#ait').textContent='Dúvida: '+(curQ.a||curQ.k||'questão').slice(0,60);$('#ai').hidden=false;aiRender();setTimeout(()=>$('#aiq').focus(),50)}
+document.addEventListener('submit',e=>{if(e.target.id!=='aif')return;e.preventDefault();const t=$('#aiq');const v=t.value;t.value='';aiAsk(v)});
+document.addEventListener('keydown',e=>{if(e.target.id==='aiq'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#aif').requestSubmit()}if(e.key==='Escape'&&!$('#ai').hidden){$('#ai').hidden=true}});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='ai-open')aiAbrir();
+ else if(t.id==='aix'){if(AI.ctrl)AI.ctrl.abort();$('#ai').hidden=true}
+ else if(t.id==='aiclr'){if(AI.ctrl)AI.ctrl.abort();if(AI.q)delete AI.h[AI.q.id];AI.busy=false;aiRender()}
+ else if(t.dataset.aic)aiAsk(t.dataset.aic)});
 
 /* ---------- lei seca ---------- */
 let LC=[];const LD={};
