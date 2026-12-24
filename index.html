@@ -281,7 +281,7 @@ function blank(){return{ans:{},hist:{},flag:{},F:{d:'',k:'',a:'',n:'',s:''},pos:
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.hist)return Object.assign(blank(),s)}catch(e){}return blank()}
 let S=load();if(!S.seed){S.seed=(Math.random()*1e9)|0}if(S.F&&S.F.o==='mix'&&!S.oFix){S.F.o='alt'}S.oFix=1;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let BASE=[],Q=[],QI={},R=[],RS={},sel=null,keep=null;
+let BASE=[],Q=[],QI={},R=[],RS={},sel=null;const KEEP=new Set();
 function rng(id){let h=1779033703;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 function prep(q){const p=[0,1,2,3,4].slice(0,q.o.length);if(!q.f){const r=rng(q.id);for(let i=p.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[p[i],p[j]]=[p[j],p[i]]}}q.p=p;q.k=q.k||'Geral';q.a=q.a||'Geral';q.n=+q.n||2;return q}
 function build(){const seen=new Set();Q=[];for(const q of BASE.concat(S.extra||[])){if(!q||seen.has(q.id)||!DK[q.d])continue;seen.add(q.id);Q.push(prep(q))}
@@ -324,7 +324,7 @@ function list(){return ordenar(filtrar())}
 function hsh(x){let h=2166136261;for(const c of String(x))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function ordenar(L){const o=S.F.o||'alt',sd=S.seed||1;if(o==='cad')return L;const mix=a=>a.slice().sort((x,y)=>hsh(x.id+sd)-hsh(y.id+sd));if(o==='mix')return mix(L);
  const g={};for(const q of mix(L)){const k=q.k;(g[k]=g[k]||[]).push(q)}const gs=Object.values(g).sort((a,b)=>hsh(a[0].k+sd)-hsh(b[0].k+sd)),out=[];let i=0;while(out.length<L.length){for(const x of gs)if(x[i])out.push(x[i]);i++}return out}
-function filtrar(){const F=S.F,et=F.t&&EDK[F.t];return Q.filter(q=>(!et||casa(q,et))&&(!F.x||(q.lx||[]).some(c=>c.split('|')[0]===F.x))&&(!F.d||q.d===F.d)&&(!F.k||q.k===F.k)&&(!F.a||q.a===F.a)&&(!F.n||q.n==F.n)&&(!F.s||q.id===keep||(F.s==='nr'?S.ans[q.id]==null:F.s==='fl'?S.flag[q.id]:F.s==='je'?jaErrou(q.id):st(q)===F.s)))}
+function filtrar(){const F=S.F,et=F.t&&EDK[F.t];return Q.filter(q=>(!et||casa(q,et))&&(!F.x||(q.lx||[]).some(c=>c.split('|')[0]===F.x))&&(!F.d||q.d===F.d)&&(!F.k||q.k===F.k)&&(!F.a||q.a===F.a)&&(!F.n||q.n==F.n)&&(!F.s||KEEP.has(q.id)||(F.s==='nr'?S.ans[q.id]==null:F.s==='fl'?S.flag[q.id]:F.s==='je'?jaErrou(q.id):st(q)===F.s)))}
 function rQ(){
  const L=list(),card=$('#card');
  $('#cnt').textContent=L.length?`Questão ${Math.min(S.pos,L.length-1)+1} de ${L.length} · ${L.filter(q=>S.ans[q.id]!=null).length} respondidas nesta lista`:'0 questões';
@@ -344,8 +344,8 @@ function rQ(){
  <div class="acts"><button class="btn" id="prev" ${S.pos?'':'disabled'}>Anterior</button>${done?'':`<button class="btn p" id="resp" ${sel==null?'disabled':''}>Responder</button>`}<button class="btn" id="flag">${S.flag[q.id]?'Desmarcar revisão':'Marcar para revisão'}</button><span class="sp"></span><button class="btn" id="next" ${S.pos<L.length-1?'':'disabled'}>Próxima</button></div>`;
  card.classList.toggle('inking',INK.on);inkSetup(q);
 }
-function go(i){const L=list(),t=L[i];keep=null;const L2=list(),j=t?L2.indexOf(t):-1;S.pos=j>=0?j:Math.min(i,Math.max(L2.length-1,0));sel=null;save();rQ()}
-function responder(){const L=list(),q=L[S.pos];if(!q||sel==null||S.ans[q.id]!=null)return;keep=q.id;S.ans[q.id]=sel;(S.hist[q.id]=S.hist[q.id]||[]).push(sel===q.c?1:0);evAdd(q.d,sel===q.c);sel=null;save();rQ()}
+function go(i){const L=list();S.pos=Math.max(0,Math.min(i,L.length-1));sel=null;save();rQ()}
+function responder(){const L=list(),q=L[S.pos];if(!q||sel==null||S.ans[q.id]!=null)return;KEEP.add(q.id);S.ans[q.id]=sel;(S.hist[q.id]=S.hist[q.id]||[]).push(sel===q.c?1:0);evAdd(q.d,sel===q.c);sel=null;save();rQ()}
 
 /* ---------- simulado ---------- */
 const B={sit:'',min:'240',cnt:{}};
@@ -502,7 +502,7 @@ function edResumo(){const C=ED.map(cobertura),top=C.filter(x=>x.st!=='ok'&&x.st!
  return`<div class="weak"><h2>Tópicos do edital para treinar</h2>${top.length?`<div class="ed-g">${top.map(tile).join('')}</div>`:'<p class="muted">Nenhum tópico com questões pendente agora.</p>'}<p class="muted">${sem} tópico(s) do edital ainda sem questões no banco. <a href="#edital">Ver o mapa completo</a></p></div>`}
 function treinarTopico(id){const e=EDK[id],x=cobertura(e);if(!x.n)return;
  const temNovas=x.qs.some(q=>S.ans[q.id]==null);
- S.F={d:e.ds.length>1?'':e.d,k:'',a:'',n:'',s:temNovas?'nr':'je',t:id,o:S.F.o||'alt'};S.pos=0;sel=null;keep=null;save();location.hash='#questoes'}
+ S.F={d:e.ds.length>1?'':e.d,k:'',a:'',n:'',s:temNovas?'nr':'je',t:id,o:S.F.o||'alt'};S.pos=0;sel=null;KEEP.clear();save();location.hash='#questoes'}
 
 /* ---------- resumos ---------- */
 function errosSec(sid){return Q.filter(q=>(q.r===sid||q.ra===sid)&&jaErrou(q.id)).length}
@@ -755,10 +755,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='ink-clr'&&curQ){delete INK.S[curQ.id];inkSave();return rQ()}
  if(t.dataset.cut!=null&&curQ){const o=+t.dataset.cut,c=INK.C[curQ.id]||[];INK.C[curQ.id]=c.includes(o)?c.filter(x=>x!==o):[...c,o];if(!INK.C[curQ.id].length)delete INK.C[curQ.id];inkSave();return rQ()}
  if(t.dataset.lx){const[lid,r]=t.dataset.lx.split(':');S.lxq=t.dataset.lxid?{id:t.dataset.lxid,c:t.dataset.lx}:null;S.back=(location.hash||'#questoes').split('/')[0];save();location.hash=`#lei/${encodeURIComponent(lid)}/${encodeURIComponent(r)}`;return}
- if(t.dataset.lxq){S.F={d:'',k:'',a:'',n:'',s:'',t:'',x:t.dataset.lxq,o:S.F.o||'alt'};S.pos=0;sel=null;keep=null;S.back=null;save();location.hash='#questoes';return}
- if(t.id==='limpax'){delete S.F.x;S.pos=0;keep=null;save();fillSel();return rQ()}
+ if(t.dataset.lxq){S.F={d:'',k:'',a:'',n:'',s:'',t:'',x:t.dataset.lxq,o:S.F.o||'alt'};S.pos=0;sel=null;KEEP.clear();S.back=null;save();location.hash='#questoes';return}
+ if(t.id==='limpax'){delete S.F.x;S.pos=0;KEEP.clear();save();fillSel();return rQ()}
  if(t.dataset.ed){if(t.dataset.vazio)return;return treinarTopico(t.dataset.ed)}
- if(t.id==='limpatop'){delete S.F.t;S.pos=0;keep=null;save();fillSel();return rQ()}
+ if(t.id==='limpatop'){delete S.F.t;S.pos=0;KEEP.clear();save();fillSel();return rQ()}
  if(t.id==='voltar'){const b=S.back||'#questoes';S.back=null;save();location.hash=b;return}
  /* simulado */
  if(t.dataset.so!==undefined&&S.sim){const id=S.sim.ids[S.sim.i],v=+t.dataset.so;S.sim.r[id]===v?delete S.sim.r[id]:S.sim.r[id]=v;save();return rSim()}
@@ -776,16 +776,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.o!==undefined&&!t.disabled){sel=+t.dataset.o;return rQ()}
  const L=list();
  if(t.id==='resp')return responder();if(t.id==='prev')return go(S.pos-1);if(t.id==='next')return go(S.pos+1);
- if(t.id==='flag'){const q=L[S.pos];if(q){keep=q.id;S.flag[q.id]?delete S.flag[q.id]:S.flag[q.id]=1;save();rQ()}return}
- if(t.id==='reshuf'){S.seed=(Math.random()*1e9)|0;if(S.F.o==='cad')S.F.o='alt';S.pos=0;sel=null;keep=null;save();fillSel();return rQ()}
- if(t.id==='reset'){if(t.dataset.c){for(const q of L)delete S.ans[q.id];if(['ac','er'].includes(S.F.s))S.F.s='';S.pos=0;sel=null;keep=null;save();delete t.dataset.c;t.textContent='Redefinir esta lista';fillSel();rQ()}else{t.dataset.c=1;t.textContent=`Confirmar: ${L.length} questões voltam a ficar sem resposta`;setTimeout(()=>{delete t.dataset.c;t.textContent='Redefinir esta lista'},5000)}return}
+ if(t.id==='flag'){const q=L[S.pos];if(q){KEEP.add(q.id);S.flag[q.id]?delete S.flag[q.id]:S.flag[q.id]=1;save();rQ()}return}
+ if(t.id==='reshuf'){S.seed=(Math.random()*1e9)|0;if(S.F.o==='cad')S.F.o='alt';S.pos=0;sel=null;KEEP.clear();save();fillSel();return rQ()}
+ if(t.id==='reset'){if(t.dataset.c){for(const q of L)delete S.ans[q.id];if(['ac','er'].includes(S.F.s))S.F.s='';S.pos=0;sel=null;KEEP.clear();save();delete t.dataset.c;t.textContent='Redefinir esta lista';fillSel();rQ()}else{t.dataset.c=1;t.textContent=`Confirmar: ${L.length} questões voltam a ficar sem resposta`;setTimeout(()=>{delete t.dataset.c;t.textContent='Redefinir esta lista'},5000)}return}
  /* backup */
  if(t.id==='copy'){const ta=$('#exp');ta.select();(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>$('#copymsg').textContent='Copiado.').catch(()=>$('#copymsg').textContent='Selecionado: use Copiar do sistema.');return}
  if(t.id==='doimp')return imp($('#imp').value);
  if(t.id==='limpaext'){if(t.dataset.c){S.extra=[];save();build();exp()}else{t.dataset.c=1;t.textContent='Confirmar remoção'}return}
  if(t.id==='zero'){if(t.dataset.c){S.ans={};S.hist={};S.flag={};S.sims=[];S.sim=null;S.simView=null;S.ev={};S.ev0=null;S.evInit=1;save();$('#zeromsg').textContent='Estatísticas apagadas.';delete t.dataset.c;t.textContent='Apagar todas as estatísticas';exp()}else{t.dataset.c=1;t.textContent='Confirmar: apagar tudo';$('#zeromsg').textContent='Isso não pode ser desfeito. Faça um backup antes.'}}
 });
-for(const [id,k] of [['#fd','d'],['#fk','k'],['#fa','a'],['#fn','n'],['#fs','s'],['#fo','o']])$(id).addEventListener('change',e=>{keep=null;S.F[k]=e.target.value;if(k==='d'){S.F.k='';S.F.a='';if(S.F.t&&e.target.value&&!EDK[S.F.t].ds.includes(e.target.value))delete S.F.t}if(k==='k')S.F.a='';S.pos=0;sel=null;save();fillSel();rQ()});
+for(const [id,k] of [['#fd','d'],['#fk','k'],['#fa','a'],['#fn','n'],['#fs','s'],['#fo','o']])$(id).addEventListener('change',e=>{KEEP.clear();S.F[k]=e.target.value;if(k==='d'){S.F.k='';S.F.a='';if(S.F.t&&e.target.value&&!EDK[S.F.t].ds.includes(e.target.value))delete S.F.t}if(k==='k')S.F.a='';S.pos=0;sel=null;save();fillSel();rQ()});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='sm-sit'){B.sit=t.value;B.cnt={};return rSim()}
  if(t.id==='sm-min'){B.min=t.value;return}
