@@ -574,6 +574,20 @@
   ]
  },
  {
+  "id": "fpv",
+  "d": "fp",
+  "f": 1,
+  "t": "Ficha de 1 página: Vedações orçamentárias (art. 167 e 167-A da CF)",
+  "pdf": "resumos/fpv/Ficha_Vedacoes_Orcamentarias_PSS_MS.pdf",
+  "s": [
+   {
+    "id": "fpv-01",
+    "t": "Vedações orçamentárias: art. 167 e art. 167-A da CF",
+    "h": "<img class=\"pg\" src=\"resumos/fpv/p01.webp\" alt=\"Ficha de vedações orçamentárias, página 1\" loading=\"lazy\" width=\"1805\" height=\"2553\">"
+   }
+  ]
+ },
+ {
   "id": "apf",
   "d": "apf",
   "t": "Resumo de Administração Pública Federal",
