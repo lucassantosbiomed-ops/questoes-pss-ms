@@ -254,9 +254,9 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 
 <section id="v-backup" hidden>
  <h2>Backup do seu desempenho</h2>
- <p class="muted" style="max-width:70ch">Suas respostas, simulados e questões importadas ficam salvos neste navegador. Para levar para outro aparelho (iPad e computador), copie o código abaixo, guarde na nuvem e cole no outro aparelho.</p>
+ <p class="muted" style="max-width:70ch">Suas respostas, simulados e questões importadas ficam salvos neste navegador. Para levar para outro aparelho (iPad e computador), toque em <b>Baixar arquivo</b> (no iPad, escolha "Salvar em Arquivos") e abra esse arquivo no outro aparelho com "Abrir arquivo". Também dá para copiar o código.</p>
  <div class="bk">
-  <div><h3>Exportar</h3><textarea id="exp" readonly></textarea><div class="acts"><button class="btn p" id="copy">Copiar código</button><span class="muted" id="copymsg"></span></div></div>
+  <div><h3>Exportar</h3><textarea id="exp" readonly></textarea><div class="acts"><button class="btn p" id="dlbk">Baixar arquivo</button><button class="btn" id="copy">Copiar código</button><span class="muted" id="copymsg"></span></div></div>
   <div><h3>Importar backup</h3><textarea id="imp" placeholder="Cole aqui o código do backup"></textarea><div class="acts"><button class="btn p" id="doimp">Importar</button><label class="btn">Abrir arquivo<input type="file" id="file" accept=".json,.txt" hidden></label><span class="muted" id="impmsg"></span></div></div>
  </div>
  <h2 style="margin-top:36px">Importar arquivo de questões</h2>
@@ -551,6 +551,13 @@ function trechoQ(a,q,tp){if(!q)return new Set();
  if(mx>=1.2)sc.map((v,i)=>[v,i]).filter(([v])=>v>=mx*.6).sort((x,y)=>y[0]-x[0]).slice(0,4).forEach(([,i])=>out.add(i));
  return out}
 
+
+/* ---------- baixar backup ---------- */
+async function bkBaixar(){exp();const json=$('#exp').value,name='backup-pss406-'+dk(Date.now())+'.json',msg=$('#copymsg');msg.textContent='';
+ try{if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:json});msg.textContent='Arquivo salvo: '+name;return}}}catch(e){if(e&&e.code!=='not_granted'){msg.textContent='Download cancelado.';return}}
+ try{const f=new File([json],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});msg.textContent='Pronto. Se escolheu "Salvar em Arquivos", ele está no app Arquivos.';return}}catch(e){if(e&&e.name==='AbortError'){msg.textContent='Cancelado.';return}}
+ const u=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg.textContent='Arquivo baixado: '+name}
+
 /* ---------- evolução do desempenho ---------- */
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function evAdd(d,ok,t=Date.now()){S.ev=S.ev||{};const e=S.ev[dk(t)]=S.ev[dk(t)]||{};const a=e[d]=e[d]||[0,0];a[0]++;if(ok)a[1]++}
@@ -781,6 +788,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='reshuf'){S.seed=(Math.random()*1e9)|0;if(S.F.o==='cad')S.F.o='alt';S.pos=0;sel=null;KEEP.clear();save();fillSel();return rQ()}
  if(t.id==='reset'){if(t.dataset.c){for(const q of L)delete S.ans[q.id];if(['ac','er'].includes(S.F.s))S.F.s='';S.pos=0;sel=null;KEEP.clear();save();delete t.dataset.c;t.textContent='Redefinir esta lista';fillSel();rQ()}else{t.dataset.c=1;t.textContent=`Confirmar: ${L.length} questões voltam a ficar sem resposta`;setTimeout(()=>{delete t.dataset.c;t.textContent='Redefinir esta lista'},5000)}return}
  /* backup */
+ if(t.id==='dlbk'){bkBaixar();return}
  if(t.id==='copy'){const ta=$('#exp');ta.select();(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>$('#copymsg').textContent='Copiado.').catch(()=>$('#copymsg').textContent='Selecionado: use Copiar do sistema.');return}
  if(t.id==='doimp')return imp($('#imp').value);
  if(t.id==='limpaext'){if(t.dataset.c){S.extra=[];save();build();exp()}else{t.dataset.c=1;t.textContent='Confirmar remoção'}return}
