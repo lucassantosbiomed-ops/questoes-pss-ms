@@ -231,6 +231,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
   <label class="f">Disciplina<select id="fd"></select></label>
   <label class="f">Caderno<select id="fk"></select></label>
   <label class="f">Assunto<select id="fa"></select></label>
+  <label class="f">Banca<select id="fbn"></select></label>
   <label class="f">Nível<select id="fn"><option value="">Todos</option><option value="1">Fácil</option><option value="2">Médio</option><option value="3">Difícil</option></select></label>
   <label class="f">Ordem<select id="fo"><option value="alt">Revezando os conteúdos</option><option value="mix">Misturada</option><option value="cad">Do caderno</option></select></label>
   <label class="f">Situação<select id="fs"><option value="">Todas</option><option value="nr">Não respondidas</option><option value="er">Erradas</option><option value="ac">Acertadas</option><option value="je">Que já errei alguma vez</option><option value="fl">Marcadas para revisão</option></select></label>
@@ -312,19 +313,26 @@ function painel(){
 }
 
 /* ---------- questões ---------- */
+const BNORM={'AOCP':'Instituto AOCP','CONSULPLAN':'Instituto Consulplan','Inédita (Claude)':'Inéditas no estilo Avalia','':'Sem banca informada'};
+const banca=q=>{const b=(q.org||'').split('·')[0].trim();return BNORM[b]||b};
+const ESTILO=new Set(['Instituto AVALIA','Instituto AOCP','Inéditas no estilo Avalia']);
+const casaB=(q,b)=>!b||(b==='*est'?ESTILO.has(banca(q)):banca(q)===b);
 function fillSel(){const F=S.F;const et=F.t&&EDK[F.t];$('#ftop').innerHTML=(et?`<span class="tag t-bad" style="font-size:13px">Tópico do edital: ${esc(et.t)}</span> <button class="btn" id="limpatop" style="min-height:36px;padding:4px 12px">Mostrar todos</button>`:'')+(F.x?`<span class="tag t-bad" style="font-size:13px">Lei seca: ${esc(lxNome(F.x))}</span> <button class="btn" id="limpax" style="min-height:36px;padding:4px 12px">Mostrar todos</button>`:'');
  $('#fd').innerHTML='<option value="">Todas</option>'+D.map(d=>`<option value="${d.k}">${esc(d.n)} (${Q.filter(q=>q.d===d.k).length})</option>`).join('');
- const base=Q.filter(q=>(!F.d||q.d===F.d)&&(!et||casa(q,et))&&(!F.x||(q.lx||[]).some(c=>c.split('|')[0]===F.x))),ks=[...new Set(base.map(q=>q.k))];if(F.k&&!ks.includes(F.k))F.k='';
+ const b0=Q.filter(q=>(!F.d||q.d===F.d)&&(!et||casa(q,et))),bc={};for(const q of b0){const b=banca(q);bc[b]=(bc[b]||0)+1}
+ const est=b0.filter(q=>ESTILO.has(banca(q))).length,bl=Object.keys(bc).sort((a,b)=>(b==='Instituto AVALIA')-(a==='Instituto AVALIA')||bc[b]-bc[a]);if(F.b&&F.b!=='*est'&&!bc[F.b])F.b='';
+ $('#fbn').innerHTML='<option value="">Todas</option>'+`<option value="*est">Estilo Avalia: Avalia + AOCP + inéditas (${est})</option>`+bl.map(b=>`<option value="${esc(b)}">${b==='Instituto AVALIA'?'Instituto Avalia (provas reais)':esc(b)} (${bc[b]})</option>`).join('');
+ const base=Q.filter(q=>casaB(q,F.b)&&(!F.d||q.d===F.d)&&(!et||casa(q,et))&&(!F.x||(q.lx||[]).some(c=>c.split('|')[0]===F.x))),ks=[...new Set(base.map(q=>q.k))];if(F.k&&!ks.includes(F.k))F.k='';
  $('#fk').innerHTML='<option value="">Todos</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${base.filter(q=>q.k===k).length})</option>`).join('');
  const b2=base.filter(q=>!F.k||q.k===F.k),as=[...new Set(b2.map(q=>q.a))];if(F.a&&!as.includes(F.a))F.a='';
  $('#fa').innerHTML='<option value="">Todos</option>'+as.map(a=>`<option value="${esc(a)}">${esc(a)} (${b2.filter(q=>q.a===a).length})</option>`).join('');
- $('#fo').value=F.o||'alt';$('#fd').value=F.d;$('#fk').value=F.k;$('#fa').value=F.a;$('#fn').value=F.n;$('#fs').value=F.s}
+ $('#fo').value=F.o||'alt';$('#fd').value=F.d;$('#fk').value=F.k;$('#fa').value=F.a;$('#fn').value=F.n;$('#fs').value=F.s;$('#fbn').value=F.b||''}
 const st=q=>S.ans[q.id]==null?'':S.ans[q.id]===q.c?'ac':'er';
 function list(){return ordenar(filtrar())}
 function hsh(x){let h=2166136261;for(const c of String(x))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function ordenar(L){const o=S.F.o||'alt',sd=S.seed||1;if(o==='cad')return L;const mix=a=>a.slice().sort((x,y)=>hsh(x.id+sd)-hsh(y.id+sd));if(o==='mix')return mix(L);
  const g={};for(const q of mix(L)){const k=q.k;(g[k]=g[k]||[]).push(q)}const gs=Object.values(g).sort((a,b)=>hsh(a[0].k+sd)-hsh(b[0].k+sd)),out=[];let i=0;while(out.length<L.length){for(const x of gs)if(x[i])out.push(x[i]);i++}return out}
-function filtrar(){const F=S.F,et=F.t&&EDK[F.t];return Q.filter(q=>(!et||casa(q,et))&&(!F.x||(q.lx||[]).some(c=>c.split('|')[0]===F.x))&&(!F.d||q.d===F.d)&&(!F.k||q.k===F.k)&&(!F.a||q.a===F.a)&&(!F.n||q.n==F.n)&&(!F.s||KEEP.has(q.id)||(F.s==='nr'?S.ans[q.id]==null:F.s==='fl'?S.flag[q.id]:F.s==='je'?jaErrou(q.id):st(q)===F.s)))}
+function filtrar(){const F=S.F,et=F.t&&EDK[F.t];return Q.filter(q=>casaB(q,F.b)&&(!et||casa(q,et))&&(!F.x||(q.lx||[]).some(c=>c.split('|')[0]===F.x))&&(!F.d||q.d===F.d)&&(!F.k||q.k===F.k)&&(!F.a||q.a===F.a)&&(!F.n||q.n==F.n)&&(!F.s||KEEP.has(q.id)||(F.s==='nr'?S.ans[q.id]==null:F.s==='fl'?S.flag[q.id]:F.s==='je'?jaErrou(q.id):st(q)===F.s)))}
 function rQ(){
  const L=list(),card=$('#card');
  $('#cnt').textContent=L.length?`Questão ${Math.min(S.pos,L.length-1)+1} de ${L.length} · ${L.filter(q=>S.ans[q.id]!=null).length} respondidas nesta lista`:'0 questões';
@@ -794,7 +802,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='limpaext'){if(t.dataset.c){S.extra=[];save();build();exp()}else{t.dataset.c=1;t.textContent='Confirmar remoção'}return}
  if(t.id==='zero'){if(t.dataset.c){S.ans={};S.hist={};S.flag={};S.sims=[];S.sim=null;S.simView=null;S.ev={};S.ev0=null;S.evInit=1;save();$('#zeromsg').textContent='Estatísticas apagadas.';delete t.dataset.c;t.textContent='Apagar todas as estatísticas';exp()}else{t.dataset.c=1;t.textContent='Confirmar: apagar tudo';$('#zeromsg').textContent='Isso não pode ser desfeito. Faça um backup antes.'}}
 });
-for(const [id,k] of [['#fd','d'],['#fk','k'],['#fa','a'],['#fn','n'],['#fs','s'],['#fo','o']])$(id).addEventListener('change',e=>{KEEP.clear();S.F[k]=e.target.value;if(k==='d'){S.F.k='';S.F.a='';if(S.F.t&&e.target.value&&!EDK[S.F.t].ds.includes(e.target.value))delete S.F.t}if(k==='k')S.F.a='';S.pos=0;sel=null;save();fillSel();rQ()});
+for(const [id,k] of [['#fd','d'],['#fk','k'],['#fa','a'],['#fn','n'],['#fs','s'],['#fo','o'],['#fbn','b']])$(id).addEventListener('change',e=>{KEEP.clear();S.F[k]=e.target.value;if(k==='d'){S.F.k='';S.F.a='';if(S.F.t&&e.target.value&&!EDK[S.F.t].ds.includes(e.target.value))delete S.F.t}if(k==='k')S.F.a='';S.pos=0;sel=null;save();fillSel();rQ()});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='sm-sit'){B.sit=t.value;B.cnt={};return rSim()}
  if(t.id==='sm-min'){B.min=t.value;return}
