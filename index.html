@@ -177,6 +177,10 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 #aif{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
 #aif textarea{flex:1;resize:none;min-height:44px;max-height:120px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 #aif button{min-height:44px}
+#aimic{min-width:48px;font-size:20px;padding:0 10px}
+#aimic.on{background:#c62828;color:#fff;border-color:#c62828;animation:micp 1.2s infinite}
+@keyframes micp{50%{opacity:.6}}
+#aimicmsg{padding:0 14px 10px;font-size:13px;color:var(--mut,#5b6475)}
 .aicfg{background:var(--soft);border-radius:12px;padding:12px;font-size:14px;line-height:1.5}
 .aicfg input{width:100%;min-height:44px;font-size:16px;padding:8px 10px;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .aicfg .row{display:flex;gap:8px;flex-wrap:wrap}.aicfg a{color:var(--g2)}
@@ -251,7 +255,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 <section id="v-lei" hidden><div id="lsx"></div></section>
 <div id="ai" hidden role="dialog" aria-label="Tirar dúvida com o Claude"><header><b id="ait">Dúvida sobre a questão</b><button id="aicfg" title="Chave da API" aria-label="Configurar chave da API" hidden>⚙</button><button id="aiclr" title="Nova conversa" aria-label="Nova conversa">↺</button><button id="aix" title="Fechar" aria-label="Fechar">×</button></header>
 <div id="aim" aria-live="polite"></div><div id="aichips"></div>
-<form id="aif"><textarea id="aiq" rows="1" placeholder="Pergunte sua dúvida..." aria-label="Sua pergunta"></textarea><button class="btn p" id="aisend" type="submit">Enviar</button></form></div>
+<form id="aif"><textarea id="aiq" rows="1" placeholder="Pergunte sua dúvida..." aria-label="Sua pergunta"></textarea><button class="btn" id="aimic" type="button" title="Falar a pergunta" aria-label="Falar a pergunta" aria-pressed="false">🎤</button><button class="btn p" id="aisend" type="submit">Enviar</button></form><div id="aimicmsg" role="status" hidden></div></div>
 
 <section id="v-backup" hidden>
  <h2>Backup do seu desempenho</h2>
@@ -691,11 +695,27 @@ async function aiAsk(txt){txt=String(txt||'').trim();const fn=aiFn();if(!txt||AI
  catch(e){if(e&&e.code==='bad_key'){ans.content='A chave foi recusada pelo Google. Toque em ⚙ e cole de novo. Se continuar, crie uma chave nova no AI Studio escolhendo "Create API key in new project".'+(e.message?' (Detalhe do Google: '+e.message+(e.status?' · código '+e.status:'')+')':'')}else if(e&&e.code==='no_credit'){ans.content='A conta da API está sem crédito. Adicione saldo em console.anthropic.com (Billing).'}else if(e&&e.code==='api'&&!e.text&&e.status===503){ans.content='Os servidores do Gemini estão sobrecarregados agora (todos os modelos grátis tentados). Espere 1 ou 2 minutos e envie de novo.'}else if(e&&e.code==='api'&&!e.text){ans.content='A API respondeu com erro'+(e.status?' ('+e.status+')':'')+'. '+(e.message||'Tente de novo.')}else if(e&&e.code==='not_granted'){ans.content='O acesso ao Claude não foi liberado nesta página. Para usar, aceite o pedido de permissão quando ele aparecer.'}else if(e&&e.code==='rate_limited'){ans.content=!AI.inClaude&&aiProv()==='gemini'?'Limite gratuito do Gemini atingido. Espere um minuto (ou até amanhã, se for o limite diário) e tente de novo.':'Muitas perguntas seguidas. Espere um pouco e tente de novo.'}else if(e&&e.name==='AbortError'){ans.content=ans.content||'(resposta interrompida)'}else{ans.content=(e&&e.text)||('Não consegui responder agora. Tente de novo em instantes.'+(e&&(e.message||e.status)?' (Detalhe: '+(e.message||'')+(e.status?' · código '+e.status:'')+')':(e&&e.name?' ('+e.name+')':'')))}ans.err=!(e&&e.text)}
  AI.busy=false;AI.ctrl=null;aiRender()}
 function aiAbrir(){if(!curQ)return;AI.q=curQ;$('#ait').textContent='Dúvida: '+(curQ.a||curQ.k||'questão').slice(0,60);$('#ai').hidden=false;aiRender();setTimeout(()=>$('#aiq').focus(),50)}
-document.addEventListener('submit',e=>{if(e.target.id!=='aif')return;e.preventDefault();const t=$('#aiq');const v=t.value;t.value='';aiAsk(v)});
+
+/* ---- Microfone (ditado por voz) ---- */
+const MIC={r:null,on:false,base:''};
+function micMsg(t){const m=$('#aimicmsg');if(!m)return;m.textContent=t||'';m.hidden=!t}
+function micParar(){if(MIC.r){try{MIC.r.stop()}catch(e){}}}
+function micEstado(on){MIC.on=on;const b=$('#aimic');if(!b)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'⏹':'🎤';b.title=on?'Parar de gravar':'Falar a pergunta'}
+function micIniciar(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){micMsg('Este navegador não tem reconhecimento de voz. No iPad, toque no campo da pergunta e use o microfone do próprio teclado para ditar.');return}
+ const r=new SR();MIC.r=r;r.lang='pt-BR';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+ const t=$('#aiq');MIC.base=t.value?t.value.replace(/\s*$/,' '):'';
+ r.onresult=e=>{let fin='',tmp='';for(let i=0;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=x;else tmp+=x}
+  t.value=(MIC.base+fin+tmp).replace(/\s+/g,' ').trimStart();t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'};
+ r.onerror=e=>{const er=e.error;if(er==='not-allowed'||er==='service-not-allowed')micMsg('O microfone foi bloqueado. Libere o acesso ao microfone para este site nas configurações do navegador, ou use o microfone do teclado do iPad.');else if(er==='no-speech')micMsg('Não ouvi nada. Toque no 🎤 e fale de novo.');else if(er==='audio-capture')micMsg('Não encontrei microfone neste aparelho.');else if(er!=='aborted')micMsg('Não consegui usar o microfone agora ('+er+'). Tente de novo ou use o ditado do teclado.')};
+ r.onend=()=>{micEstado(false);MIC.r=null;const t2=$('#aiq');if(t2&&t2.value.trim()){micMsg('Confira o texto e toque em Enviar.');t2.focus()}};
+ try{r.start();micEstado(true);micMsg('Ouvindo... fale sua dúvida e toque em ⏹ para terminar.')}catch(e){micEstado(false);micMsg('Não consegui iniciar o microfone. Use o ditado do teclado.')}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#aimic');if(!b)return;e.preventDefault();if(MIC.on)micParar();else micIniciar()});
+document.addEventListener('submit',e=>{if(e.target.id!=='aif')return;e.preventDefault();micParar();micMsg('');const t=$('#aiq');const v=t.value;t.value='';aiAsk(v)});
 document.addEventListener('keydown',e=>{if(e.target.id==='aiq'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#aif').requestSubmit()}if(e.key==='Escape'&&!$('#ai').hidden){$('#ai').hidden=true}});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.id==='ai-open')aiAbrir();
- else if(t.id==='aix'){if(AI.ctrl)AI.ctrl.abort();$('#ai').hidden=true}
+ else if(t.id==='aix'){if(AI.ctrl)AI.ctrl.abort();micParar();micMsg('');$('#ai').hidden=true}
  else if(t.id==='aiclr'){if(AI.ctrl)AI.ctrl.abort();if(AI.q)delete AI.h[AI.q.id];AI.busy=false;aiRender()}
  else if(t.dataset.aic)aiAsk(t.dataset.aic)
  else if(t.id==='aicfg'){AI.cfg=!AI.cfg||!aiKey();aiRender()}
