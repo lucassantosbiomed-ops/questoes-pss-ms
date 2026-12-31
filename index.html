@@ -192,6 +192,7 @@ textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:
 .evk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}.evk div{background:var(--soft);border-radius:12px;padding:10px 12px}.evk b{display:block;font-size:22px}.evk span{font-size:13px;color:var(--mute)}
 .art p.qsub{text-decoration:underline;text-decoration-color:#c0392b;text-decoration-thickness:2px;text-underline-offset:4px;background:light-dark(#fdecea,#3b1d1a);border-radius:6px;padding:3px 8px;margin-left:-8px;margin-right:-8px}
 .qsubnote{font-size:13px;color:#c0392b;font-weight:700;margin:2px 0 6px}
+.qimg{display:block;max-width:100%;height:auto;margin:4px 0 16px;border:1px solid #d5dbe3;border-radius:6px;background:#fff}
 </style>
 </head>
 <body>
@@ -278,6 +279,8 @@ const D=[{k:'lp',n:'Língua Portuguesa',b:'G',q:5,p:2},{k:'da',n:'Direito Admini
 const DK=Object.fromEntries(D.map(d=>[d.k,d])),NV=['','Fácil','Médio','Difícil'],L5='ABCDE',KEY='pss406.v2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bq=(q,t)=>q.eb?esc(t).replace(/\*\*([\s\S]+?)\*\*/g,'<b>$1</b>'):esc(t);
+const qimg=q=>(q.img||[]).map(u=>`<img class="qimg" src="${esc(u)}" alt="Imagem da questão (tira, charge ou quadro)" loading="lazy">`).join('');
 const fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const pct=(c,t)=>t?Math.round(100*c/t)+'%':'-';
 const lab=q=>q.L||L5;
@@ -346,12 +349,12 @@ function rQ(){
  $('#map').innerHTML=L.map((x,i)=>`<button class="mq ${st(x)} ${S.flag[x.id]?'fl':''} ${i===S.pos?'cur':''}" data-i="${i}" aria-label="Questão ${i+1}">${i+1}</button>`).join('');
  const cur=$('#map .cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});
  const cuts=INK.C[q.id]||[];curQ=q;
- const ops=q.p.map((oi,i)=>{let c=done?(oi===q.c?'ok':oi===a?'bad':'dim'):(oi===sel?'sel':'');const rc=!done&&cuts.includes(oi);return`<div class="optw${rc?' riscada':''}"><button class="opt ${c}" data-o="${oi}" ${done?'disabled':''}><span class="bub">${lab(q)[i]}</span><span>${esc(q.o[oi])}</span></button>${done?'<span class="cut" aria-hidden="true"></span>':`<button class="cut" data-cut="${oi}" aria-label="${rc?'Desfazer risco da':'Riscar a'} alternativa ${lab(q)[i]}" title="${rc?'Desfazer risco':'Riscar alternativa'}">✂︎</button>`}</div>`}).join('');
+ const ops=q.p.map((oi,i)=>{let c=done?(oi===q.c?'ok':oi===a?'bad':'dim'):(oi===sel?'sel':'');const rc=!done&&cuts.includes(oi);return`<div class="optw${rc?' riscada':''}"><button class="opt ${c}" data-o="${oi}" ${done?'disabled':''}><span class="bub">${lab(q)[i]}</span><span>${bq(q,q.o[oi])}</span></button>${done?'<span class="cut" aria-hidden="true"></span>':`<button class="cut" data-cut="${oi}" aria-label="${rc?'Desfazer risco da':'Riscar a'} alternativa ${lab(q)[i]}" title="${rc?'Desfazer risco':'Riscar alternativa'}">✂︎</button>`}</div>`}).join('');
  const nk=(INK.S[q.id]||{s:[]}).s.length;
  const inkbar=`<div class="inkbar"><button class="btn s${INK.on?' on':''}" id="ink-on">${INK.on?'Parar de rabiscar':'Rabiscar com o dedo'}</button>${INK.on?[['red','#d93025','Caneta vermelha'],['blue','#1a5fd0','Caneta azul'],['hl','#f5c400','Marca-texto']].map(([k,c,n])=>`<button class="btn s${INK.tool===k?' on':''}" data-ink="${k}"><span class="dot" style="background:${c}"></span>${n}</button>`).join('')+`<button class="btn s" id="ink-undo" ${nk?'':'disabled'}>Desfazer</button>`:''}${nk?`<button class="btn s" id="ink-clr">Apagar rabiscos</button>`:''}</div>`;
  const gl=lab(q)[q.p.indexOf(q.c)],ok=a===q.c;
  card.innerHTML=chips(q).replace('</div>',`${h.length?`<span>· respondida ${h.length}x, ${h.reduce((s,v)=>s+v,0)} acerto(s)</span>`:''}</div>`)+`
- ${inkbar}<div class="qwrap" id="qwrap"><p class="enun">${esc(q.e)}</p><div role="group" aria-label="Alternativas">${ops}</div><canvas id="ink" aria-hidden="true"></canvas></div>
+ ${inkbar}<div class="qwrap" id="qwrap"><p class="enun">${bq(q,q.e)}</p>${qimg(q)}<div role="group" aria-label="Alternativas">${ops}</div><canvas id="ink" aria-hidden="true"></canvas></div>
  ${done?`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Você acertou.':'Você errou.'} Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,ok)}${btnLei(q)}${btnAI()}</div>`:''}
  <div class="acts"><button class="btn" id="prev" ${S.pos?'':'disabled'}>Anterior</button>${done?'':`<button class="btn p" id="resp" ${sel==null?'disabled':''}>Responder</button>`}<button class="btn" id="flag">${S.flag[q.id]?'Desmarcar revisão':'Marcar para revisão'}</button><span class="sp"></span><button class="btn" id="next" ${S.pos<L.length-1?'':'disabled'}>Próxima</button></div>`;
  card.classList.toggle('inking',INK.on);inkSetup(q);
@@ -386,10 +389,10 @@ function startSim(){const ids=[];for(const d of D)for(const k in B.cnt){if(!k.st
 let tick=null;
 function simRun(){const s=S.sim,q=QI[s.ids[s.i]];if(!q){S.sim=null;save();return simBuilder()}
  const resp=Object.keys(s.r).length;
- const ops=q.p.map((oi,i)=>`<button class="opt ${s.r[q.id]===oi?'sel':''}" data-so="${oi}"><span class="bub">${lab(q)[i]}</span><span>${esc(q.o[oi])}</span></button>`).join('');
+ const ops=q.p.map((oi,i)=>`<button class="opt ${s.r[q.id]===oi?'sel':''}" data-so="${oi}"><span class="bub">${lab(q)[i]}</span><span>${bq(q,q.o[oi])}</span></button>`).join('');
  return`<div class="bar2"><span class="muted">Questão ${s.i+1} de ${s.ids.length} · ${resp} respondidas</span>${s.lim?`<span class="timer" id="tmr"></span>`:''}</div>
  <div class="map">${s.ids.map((id,i)=>`<button class="mq ${s.r[id]!=null?'ac':''} ${s.fl[id]?'fl':''} ${i===s.i?'cur':''}" data-si="${i}" aria-label="Questão ${i+1}">${i+1}</button>`).join('')}</div>
- <article class="card"><div class="chips"><b>${esc(DK[q.d].n)}</b><span>${esc(q.a)}</span></div><p class="enun">${esc(q.e)}</p><div role="group" aria-label="Alternativas">${ops}</div>
+ <article class="card"><div class="chips"><b>${esc(DK[q.d].n)}</b><span>${esc(q.a)}</span></div><p class="enun">${bq(q,q.e)}</p>${qimg(q)}<div role="group" aria-label="Alternativas">${ops}</div>
  <div class="acts"><button class="btn" data-si="${s.i-1}" ${s.i?'':'disabled'}>Anterior</button><button class="btn" id="sm-fl">${s.fl[q.id]?'Desmarcar revisão':'Marcar para revisão'}</button><span class="sp"></span><button class="btn" data-si="${s.i+1}" ${s.i<s.ids.length-1?'':'disabled'}>Próxima</button></div></article>
  <div class="sticky"><span class="muted">${s.ids.length-resp} em branco · ${Object.keys(s.fl).length} marcadas</span><span class="sp"></span><button class="btn" id="sm-cancel">Descartar</button><button class="btn p" id="sm-end">Entregar simulado</button></div>`}
 function timer(){clearInterval(tick);const s=S.sim;if(!s||!s.lim)return;const up=()=>{const el=$('#tmr');const r=s.t0+s.lim-Date.now();if(r<=0){clearInterval(tick);return finish(true)}
@@ -412,8 +415,8 @@ function simResult(i){const s=S.sims[i];if(!s){S.simView=null;return simBuilder(
  <h2>Por assunto</h2><div class="rows">${Object.entries(porA).map(([k,[c,t]])=>{const[d,...a]=k.split('|');return`<div class="blk" style="padding:10px 6px"><span>${esc(a.join('|'))} <span class="muted">· ${esc(DK[d].n)}</span></span><b>${c}/${t}</b></div>`}).join('')}</div>
  <h2 style="margin-top:28px">Questões erradas ou em branco (${er.length})</h2>`;
  for(const q of er){const a=s.r[q.id],gl=lab(q)[q.p.indexOf(q.c)];
-  h+=`<details class="sm-d"><summary><span>${s.ids.indexOf(q.id)+1}. ${esc(q.a)}</span><span class="muted">${a==null?'em branco':'marcou '+lab(q)[q.p.indexOf(a)]} · gabarito ${gl}</span></summary><div style="padding:0 16px 16px">${chips(q)}<p class="enun">${esc(q.e)}</p>
-  ${q.p.map((oi,i)=>`<div class="opt ${oi===q.c?'ok':oi===a?'bad':'dim'}"><span class="bub">${lab(q)[i]}</span><span>${esc(q.o[oi])}</span></div>`).join('')}
+  h+=`<details class="sm-d"><summary><span>${s.ids.indexOf(q.id)+1}. ${esc(q.a)}</span><span class="muted">${a==null?'em branco':'marcou '+lab(q)[q.p.indexOf(a)]} · gabarito ${gl}</span></summary><div style="padding:0 16px 16px">${chips(q)}<p class="enun">${bq(q,q.e)}</p>${qimg(q)}
+  ${q.p.map((oi,i)=>`<div class="opt ${oi===q.c?'ok':oi===a?'bad':'dim'}"><span class="bub">${lab(q)[i]}</span><span>${bq(q,q.o[oi])}</span></div>`).join('')}
   <div class="fb bad"><h3>Gabarito: ${gl}</h3>${comentario(q)}${btnRes(q,false)}${btnLei(q)}</div></div></details>`}
  return h+simHist()}
 function rSim(){clearInterval(tick);const el=$('#sim');
